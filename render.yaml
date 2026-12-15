@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: dragon-rpg-2d
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start

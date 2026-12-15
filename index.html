@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Драконья RPG — всадник и его дракон</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#2c2340;
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#463653}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{background:rgba(255,250,243,.94);border:2px solid #d9c6e8;border-radius:16px;
+  box-shadow:0 8px 28px rgba(60,40,90,.35)}
+button{font:inherit;cursor:pointer;border:2px solid #c9a8dd;background:#f3e8fb;color:#463653;
+  border-radius:12px;padding:7px 13px;font-weight:600;transition:transform .08s,background .15s}
+button:hover{background:#e9d7f8}button:active{transform:scale(.96)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:linear-gradient(180deg,#b388e8,#9668d8);color:#fff;border-color:#7d52bd}
+button.small{padding:4px 9px;font-size:13px;border-radius:9px}
+input{font:inherit;padding:8px 11px;border:2px solid #c9a8dd;border-radius:11px;background:#fff;color:#463653;outline:none}
+input:focus{border-color:#9668d8}
+/* ---------- HUD ---------- */
+#hud{position:fixed;top:10px;left:10px;z-index:20;padding:9px 12px;min-width:225px;max-width:270px}
+#hud .row{display:flex;align-items:center;gap:9px}
+#hud img.portrait{width:46px;height:56px;object-fit:contain;object-position:bottom}
+#hud img.dportrait{width:52px;height:44px;object-fit:contain}
+#hudName{font-weight:800;font-size:16px;line-height:1.1}
+#hudLevel{font-size:12.5px;color:#7a6390;font-weight:700}
+.bar{height:11px;background:#e6d9f2;border-radius:7px;overflow:hidden;margin:3px 0;position:relative}
+.bar>i{display:block;height:100%;border-radius:7px;transition:width .25s}
+.bar.hp>i{background:linear-gradient(90deg,#f28ba8,#e5537d)}
+.bar.xp{height:6px}.bar.xp>i{background:linear-gradient(90deg,#a8d8f0,#6ba8e5)}
+.bar.full>i{background:linear-gradient(90deg,#f2cf6b,#e8a13c)}
+.bar.dhp>i{background:linear-gradient(90deg,#9adbb0,#4fae72)}
+.barLabel{font-size:11.5px;font-weight:700;color:#7a6390;display:flex;justify-content:space-between}
+#coins{font-weight:800;color:#b07d1e}
+#topBtns{position:fixed;top:10px;right:10px;z-index:20;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+#topBtns button{background:rgba(255,250,243,.92);box-shadow:0 4px 14px rgba(60,40,90,.3);font-size:15px}
+#questTracker{position:fixed;top:64px;right:10px;z-index:19;padding:8px 12px;max-width:250px;font-size:13.5px;display:none}
+#questTracker b{color:#7d52bd}
+#minimap{position:fixed;right:10px;bottom:10px;z-index:18;width:150px;height:96px;border-radius:13px;
+  border:2px solid rgba(217,198,232,.9);box-shadow:0 6px 18px rgba(60,40,90,.35);background:rgba(44,35,64,.55)}
+#zoneLabel{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:18;padding:5px 18px;
+  font-weight:800;font-size:16px;pointer-events:none;white-space:nowrap}
+#connDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c9b8d9;margin-right:5px;vertical-align:1px}
+#connDot.on{background:#4fae72}
+/* ---------- chat ---------- */
+#chatBox{position:fixed;left:10px;bottom:10px;z-index:20;width:min(370px,72vw);padding:8px 10px}
+#chatLog{height:118px;overflow-y:auto;font-size:13px;line-height:1.35;padding-right:4px}
+#chatLog .loc{color:#9668d8;font-weight:700;font-size:11.5px}
+#chatLog .nick{font-weight:800;color:#5b4373}
+#chatLog .sys{color:#7a6390;font-style:italic}
+#chatLog .loot{color:#8a5a12;font-weight:700}
+#chatLog .good{color:#2e7d4f;font-weight:700}
+#chatLog .bad{color:#c23b5e;font-weight:700}
+#chatRow{display:flex;gap:6px;margin-top:6px}
+#chatInput{flex:1;min-width:0;padding:6px 9px;font-size:13.5px}
+/* ---------- touch ---------- */
+#joy{position:fixed;left:16px;bottom:196px;z-index:21;width:112px;height:112px;border-radius:50%;
+  background:rgba(255,250,243,.28);border:2px solid rgba(255,250,243,.65);display:none;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;
+  background:rgba(255,250,243,.85);transform:translate(-50%,-50%);box-shadow:0 4px 12px rgba(60,40,90,.4)}
+#touchBtns{position:fixed;right:14px;bottom:120px;z-index:21;display:none;flex-direction:column;gap:12px}
+#touchBtns button{width:64px;height:64px;border-radius:50%;font-size:26px;background:rgba(255,250,243,.88)}
+body.touch #joy{display:block}body.touch #touchBtns{display:flex}
+body.touch #chatLog{height:74px}body.touch #minimap{width:104px;height:68px;bottom:308px}
+/* ---------- overlays / windows ---------- */
+.overlay{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  background:rgba(44,35,64,.45);backdrop-filter:blur(2px);padding:12px}
+.overlay.open{display:flex}
+.window{width:min(620px,96vw);max-height:92vh;overflow-y:auto;padding:20px 22px;position:relative}
+.window h2{margin:0 34px 8px 0;font-size:21px;color:#5b4373}
+.window h3{margin:14px 0 6px;color:#7d52bd;font-size:15px}
+.closeX{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;padding:0;font-size:16px}
+.muted{color:#7a6390;font-size:13.5px}
+.optRow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.optRow button.sel{background:#9668d8;color:#fff;border-color:#7d52bd}
+.hairOpt{padding:4px;background:#fff}.hairOpt img{width:56px;height:70px;object-fit:contain;display:block}
+.swatch{width:36px;height:36px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 2px 8px rgba(60,40,90,.35)}
+.swatch.sel{border-color:#7d52bd;transform:scale(1.14)}
+#editorFlex{display:flex;gap:20px;flex-wrap:wrap}
+#editorPreview{text-align:center;min-width:170px}
+#previewCanvas{width:170px;height:230px}
+.shopRow{display:flex;align-items:center;gap:11px;padding:8px 6px;border-bottom:1px solid #eadff5}
+.shopRow img{width:46px;height:46px;object-fit:contain}
+.shopRow .grow{flex:1;min-width:0}
+.shopRow .price{font-weight:800;color:#b07d1e;white-space:nowrap}
+.dlgBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#dlgText{font-size:15.5px;line-height:1.5;white-space:pre-line}
+#dlgImg{float:right;width:110px;max-height:150px;object-fit:contain;margin:0 0 8px 12px}
+/* bag */
+#bagWindow{width:min(700px,97vw)}
+#bagArea{position:relative;height:380px;border-radius:14px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 35%,#a97c50,#7d5732 78%);border:3px solid #5f3f22;
+  box-shadow:inset 0 0 42px rgba(40,20,0,.55)}
+#bagArea .bagItem{position:absolute;cursor:grab;user-select:none;touch-action:none;text-align:center}
+#bagArea .bagItem img{width:100%;height:100%;object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 3px 4px rgba(30,15,0,.5))}
+#bagArea .bagItem .cnt{position:absolute;right:-3px;bottom:-3px;background:#463653;color:#fff;
+  font-size:11.5px;font-weight:800;border-radius:9px;padding:1px 6px;pointer-events:none}
+#bagArea .bagItem.sel{outline:2.5px dashed #ffe9a8;border-radius:10px}
+#bagFoot{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+#bagWeight{font-weight:800}
+#bagDetail{margin-top:10px;padding:10px 12px;background:#f7effc;border-radius:12px;display:none}
+#bagDetail .dlgBtns{margin-top:8px}
+/* character / profile */
+.slotGrid{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0}
+.slot{width:74px;text-align:center;padding:7px 3px 5px;background:#f7effc;border:2px solid #e2d2f2;border-radius:13px;cursor:pointer}
+.slot img{width:44px;height:44px;object-fit:contain;display:block;margin:0 auto}
+.slot .sl{font-size:11px;font-weight:700;color:#7a6390}
+.slot .dur{height:5px;background:#e6d9f2;border-radius:3px;margin-top:4px;overflow:hidden}
+.slot .dur>i{display:block;height:100%;background:#9adbb0}
+.onlineRow{display:flex;align-items:center;gap:11px;padding:8px 6px;border-bottom:1px solid #eadff5;cursor:pointer;border-radius:10px}
+.onlineRow:hover{background:#f7effc}
+.onlineRow img{width:40px;height:50px;object-fit:contain}
+.onlineRow img.d{width:52px;height:40px}
+#toast{position:fixed;bottom:150px;left:50%;transform:translateX(-50%) translateY(16px);z-index:60;
+  padding:10px 20px;font-weight:700;opacity:0;pointer-events:none;transition:all .25s;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#fade{position:fixed;inset:0;background:#241a38;opacity:0;pointer-events:none;transition:opacity .28s;z-index:35}
+#interactHint{position:fixed;bottom:196px;left:50%;transform:translateX(-50%);z-index:19;padding:6px 16px;
+  font-weight:700;display:none;pointer-events:none;white-space:nowrap}
+body.touch #interactHint{bottom:330px}
+@media(max-width:640px){
+  #hud{min-width:180px;padding:7px 9px}#hud img.portrait{width:36px;height:44px}
+  #zoneLabel{display:none}#questTracker{top:auto;bottom:196px;max-width:190px;font-size:12px}
+  #chatBox{width:min(300px,64vw)}#bagArea{height:320px}
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="fade"></div>
+
+<div id="hud" class="panel" style="display:none">
+  <div class="row">
+    <img class="portrait" id="hudPortrait" alt="">
+    <div style="flex:1;min-width:0">
+      <div id="hudName">Всадник</div>
+      <div id="hudLevel"></div>
+      <div class="bar hp"><i id="hpFill"></i></div>
+      <div class="bar xp"><i id="xpFill"></i></div>
+    </div>
+    <div id="coins">🪙 0</div>
+  </div>
+  <div class="row" style="margin-top:5px">
+    <img class="dportrait" id="hudDragon" alt="">
+    <div style="flex:1;min-width:0">
+      <div class="barLabel"><span id="dragonLabel"></span><span id="dragonState"></span></div>
+      <div class="bar dhp"><i id="dhpFill"></i></div>
+      <div class="bar full"><i id="fullFill"></i></div>
+    </div>
+  </div>
+</div>
+
+<div id="zoneLabel" class="panel" style="display:none"></div>
+<div id="topBtns" style="display:none">
+  <button id="btnBag" title="B">🎒</button>
+  <button id="btnChar" title="C">🧑</button>
+  <button id="btnOnline" title="O">👥</button>
+  <button id="btnHelp">❓</button>
+  <button id="btnLang">🌐 EN</button>
+</div>
+<div id="questTracker" class="panel"></div>
+<canvas id="minimap" width="300" height="192" style="display:none"></canvas>
+<div id="interactHint" class="panel"></div>
+
+<div id="chatBox" class="panel" style="display:none">
+  <div id="chatLog"></div>
+  <div id="chatRow">
+    <input id="chatInput" maxlength="240" autocomplete="off">
+    <button id="chatSend" class="small primary">➤</button>
+  </div>
+</div>
+
+<div id="joy"><div id="joyKnob"></div></div>
+<div id="touchBtns">
+  <button id="btnAtk">⚔️</button>
+  <button id="btnUse">✋</button>
+</div>
+<div id="toast" class="panel"></div>
+
+<!-- character editor -->
+<div class="overlay" id="editorOverlay">
+  <div class="window panel">
+    <h2 id="edTitle"></h2>
+    <p class="muted" id="edSub"></p>
+    <div id="editorFlex">
+      <div style="flex:1;min-width:240px">
+        <label><b id="edNickLabel"></b></label>
+        <div style="margin:6px 0 12px"><input id="edNick" maxlength="24" style="width:100%"></div>
+        <label><b id="edGenderLabel"></b></label>
+        <div class="optRow" id="edGender"></div>
+        <label><b id="edHairLabel"></b></label>
+        <div class="optRow" id="edHair"></div>
+        <label><b id="edColorLabel"></b></label>
+        <div class="optRow" id="edColors"></div>
+      </div>
+      <div id="editorPreview">
+        <canvas id="previewCanvas" width="340" height="460"></canvas>
+        <div class="muted" id="edPreviewNote"></div>
+      </div>
+    </div>
+    <button class="primary" id="edStart" style="width:100%;padding:12px;font-size:16.5px;margin-top:8px"></button>
+    <p class="muted" id="edSaveNote" style="text-align:center"></p>
+  </div>
+</div>
+
+<!-- dialog / shop -->
+<div class="overlay" id="dlgOverlay">
+  <div class="window panel">
+    <button class="closeX" data-close="dlgOverlay">✕</button>
+    <h2 id="dlgTitle"></h2>
+    <img id="dlgImg" alt="" style="display:none">
+    <div id="dlgText"></div>
+    <div id="dlgBody"></div>
+    <div class="dlgBtns" id="dlgBtns"></div>
+  </div>
+</div>
+
+<!-- bag -->
+<div class="overlay" id="bagOverlay">
+  <div class="window panel" id="bagWindow">
+    <button class="closeX" data-close="bagOverlay">✕</button>
+    <h2 id="bagTitle"></h2>
+    <div id="bagArea"></div>
+    <div id="bagDetail"></div>
+    <div id="bagFoot">
+      <span id="bagWeight"></span>
+      <button id="bagSort"></button>
+      <span class="muted" id="bagHint"></span>
+    </div>
+  </div>
+</div>
+
+<!-- character -->
+<div class="overlay" id="charOverlay">
+  <div class="window panel">
+    <button class="closeX" data-close="charOverlay">✕</button>
+    <h2 id="charTitle"></h2>
+    <div id="charBody"></div>
+  </div>
+</div>
+
+<!-- online / profile -->
+<div class="overlay" id="onlineOverlay">
+  <div class="window panel">
+    <button class="closeX" data-close="onlineOverlay">✕</button>
+    <h2 id="onlineTitle"></h2>
+    <div id="onlineBody"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(rnd(a,b+1));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ================= language ================= */
+const LANG_KEY='dragonRpg2dLang';
+let LANG=localStorage.getItem(LANG_KEY);
+if(LANG!=='ru'&&LANG!=='en')LANG=(navigator.language||'ru').toLowerCase().startsWith('ru')?'ru':'en';
+const L={
+ru:{title:'Драконья RPG — всадник и его дракон',edTitle:'✨ Создай своего всадника',
+edSub:'Сначала создай всадника. Дракона не выбирают — он выберет тебя сам.',
+nick:'Никнейм',gender:'Пол',girl:'♀ Девочка',boy:'♂ Мальчик',hair:'Причёска',hairColor:'Цвет волос',
+start:'Начать путь всадника ✨',saveNote:'Персонаж сохранится в этом браузере. Регистрация не нужна.',
+previewNote:'Так будет выглядеть твой всадник',nickPh:'Как тебя зовут, всадник?',
+level:'Уровень',dragon:'Дракон',coins:'монет',kg:'кг',
+home:'🏠 Твой дом',yard:'🌿 Задний двор',city:'🏘 Город',market:'🛒 Рынок',
+forest:'🌲 Лес',forest2:'🌲🌲 Глубже в лес',forest3:'🌲🌲🌲 Чаща леса',dungeon:'🏰 Подземелье-лабиринт',
+online:'Онлайн',offline:'офлайн: играешь один',chatPh:'Написать всему миру…',
+bag:'🎒 Сумка всадника',sort:'🧺 Упорядочить',bagWeight:'Вес сумки',bagHint:'Предметы можно перетаскивать. Нажми на предмет — появятся действия. Надетое лежит в окошке всадника, а не в сумке.',
+bagEmpty:'Сумка пуста. Добыча и покупки будут лежать здесь.',
+char:'🧑 Твой всадник',ridersOnline:'👥 Всадники онлайн',
+onlineSub:'Все, кто сейчас в игре. Нажми на всадника, чтобы посмотреть его страничку.',
+nobodyOnline:'Пока никого нет онлайн. Ты первый в этом мире!',
+help:'❓ Как играть',close:'Закрыть',use:'✋ Действие',attack:'⚔️ Удар',
+sleeping:'💤 спит дома',withYou:'🐉 рядом с тобой',atHome:'🏠 ждёт дома',hungry:'🍖 голодный!',
+quest:'Квест мага',questDone:'Готово! Возвращайся к волшебному шару дома.',
+interact:'E — ',tooFar:'Подойди ближе',cooldown:'Перезарядка…',
+lootLine:'Добыча',nothing:'ничего',meat:'мяса',xpWord:'опыта',
+youDied:'Всадник пал…',deathText:'Тебя вытащили с поля боя, дракон доставил тебя домой, раны перевязали. За спасение взяли 20 монет, а снаряжение сильно потрепалось — починить можно на рынке.',
+deathPoor:'Тебя вытащили с поля боя и доставили домой. За спасение взяли все монеты, что были (нужно 20), а снаряжение сильно потрепалось.',
+wake:'Ты проснулся дома, отдохнувший. Дракон сопит рядом.',
+honor:'Честь всадника',honorText:'Быть всадником дракона — большая честь.\nЕсли дракон выбрал тебя, уважай его выбор.\nЛюби его, корми его и расти вместе с ним.',
+dragonChose:'Тебя выбрал дракон!',dragonChose2:'Он уже ждёт тебя дома в гнёздышке. Покорми его из миски и возьми с собой. Квесты даёт маг из волшебного шара.',
+talentsWord:'Таланты дракона (словами, без цифр):',
+worn:'Надето',rings:'Кольца (3 слота)',emptySlot:'пусто',durability:'Прочность',
+sharpening:'Заточка',takeOff:'Снять в сумку',equip:'Надеть',eat:'Съесть',feedDragon:'Покормить дракона',
+useItem:'Использовать',drop:'Выбросить',sellFor:'Продать за',buy:'Купить',
+needLevel:'Слишком рано надевать: нужен уровень',equipped:'Предмет надет.',unequipped:'Предмет снят в сумку.',
+notEnoughCoins:'Не хватает монет. Продай травы, грибы, яйца или кристаллы.',
+tooHeavy:'Сумка переполнена по весу! Мясо тяжёлое — лишнее храни дома в холодном магическом шкафчике.',
+healWho:'Одна банка полностью лечит одного. Кого лечить?',healSelf:'🧑 Себя',healDragon:'🐉 Дракона',notNow:'Пока не надо',
+levelUp:'⭐ Новый уровень!',dragonLevelUp:'🐉⭐ Дракон вырос! Новый уровень!',
+bite:'Укусил! Ай!',dragonSaved:'🐉 Дракон увёл тебя из-под удара!',
+fistWeak:'Кулаками его почти не пробить! Купи меч у оружейника на рынке.',
+noSword:'Меча нет — бьёшь кулаком. Меч продаёт оружейник на рынке.',
+gathering:'Собираешь…',gathered:'Собрано',chest:'Сундук',chestEmpty:'Сундук пуст… кто-то уже всё унёс.',
+chestAlready:'Этот сундук уже открыт.',chestFar:'Подойди к сундуку ближе.',chestCooldown:'Сундуки редкие: следующий сможешь открыть не скоро.',
+dragonHungryHome:'🍖 Дракон проголодался и улетел домой спать. Покорми его дома из миски.',
+dragonFed:'Ням-ням! Дракон поел и доволен.',dragonFull:'Он сыт, доволен и мурлычет. Больше не надо.',
+noMeatBag:'Мяса в сумке нет.',dragonSleeping:'Дракон дома спит: он голодный. Покорми его из миски, и он пойдёт с тобой.',
+takeDragon:'🐉 Взять дракона с собой',leaveDragon:'🏠 Оставить дракона дома',
+dragonFollows:'Дракон радостно топает за тобой!',dragonStays:'Дракон остался дома в гнёздышке.',
+eggsCollected:'🥚 Собрано яиц',noEggs:'Яиц пока нет. Курочки несут редко — примерно пара яиц в день на весь двор.',
+chickensWord:'Курочек во дворе',eggsWaiting:'яиц ждёт в курятнике',
+sleep:'🛏️ Поспать (здоровье восстановится)',slept:'Ты поспал и полностью отдохнул.',
+drink:'💧 Попить из фонтана',drank:'Вода из фонтана освежает и лечит.',
+coldBox:'❄️ Холодный магический шкафчик',coldText:'От шкафчика тянет магическим холодом, над крышкой кружат снежинки. Мясо здесь не портится и сумку не тянет. Влезает 50 кусков.',
+inBox:'В шкафчике мяса',inBag:'в сумке мяса',put1:'Положить 1',putAll:'Положить всё',take1:'Взять 1',takeFit:'Взять, сколько влезет',
+boxFull:'Шкафчик полон: в него влезает 50 кусков мяса.',boxEmpty:'В шкафчике нет мяса.',
+bowl:'Миска дракона',bowlText:'В миске мяса',putMeatBowl:'🍖 Положить мясо из сумки в миску',
+feedFromBowl:'🐉 Покормить дракона из миски',bowlEmpty:'Миска пустая. Мясо можно взять из холодного шкафчика или купить на рынке.',
+nest:'Гнёздышко дракона',bed:'Кровать',ball:'Волшебный шар',coop:'Курятник',fountain:'Фонтан',
+collectEggs:'🥚 Собрать яйца',talk:'Поговорить',shop:'Лавка',
+healer:'Лекарь',guard:'Страж',elder:'Старейшина',smith:'Оружейник',armorShop:'Лавка брони',
+foodShop:'Лавка еды',dragonShop:'Лавка дракона',
+healMe:'❤️ Вылечить меня',healMyDragon:'🐉 Вылечить дракона',buyJar:'🫙 Банка здоровья (лечит полностью)',
+buySword:'Меч всадника',sharpenSword:'Наточить меч',repairSword:'Починить меч',
+repairArmor:'Починить всю надетую броню и щит',swordMax:'Меч уже наточен до +3',swordFull:'Меч в полной прочности',
+armorFull:'Броня в полной прочности',buySwordFirst:'Сначала купи меч',
+sharpened:'Меч наточен до',repaired:'Починено: прочность полная',
+sellStuff:'Продать добычу',chickenBuy:'Курочка для заднего двора (макс. 6)',
+yardFull:'Больше шести курочек во дворе не помещается.',
+bought:'Куплено',sold:'Продано за',
+questOffer:'Новый квест',questAccept:'✨ Взять квест',questTurnIn:'🎁 Сдать квест',questLater:'Позже',
+questReward:'Награда',questProgress:'Выполнено',questActive:'Квест ещё не выполнен. Возвращайся, когда закончишь.',
+questAllDone:'Ты выполнил все мои квесты, всадник. Живи, расти вместе с драконом и заглядывай в подземелье за сундуками!',
+mageName:'Маг из волшебного шара',
+helpText:'Ходи WASD / стрелками или тащи джойстик на телефоне. Камера следует за тобой.\n\n⚔️ Удар — пробел / F / кнопка меча / клик по существу. У ударов есть перезарядка, кулаком нонстопом не побить. Без меча удара мечом нет!\n✋ Действие — E или клик по предмету, NPC, миске, шару. Ресурсы собираются только по нажатию на них.\n🎒 Сумка — B, всадник — C, онлайн — O, чат — Enter.\n\n🐉 Голодный дракон спит дома и с собой не идёт. Корми из миски дома или мясом из сумки. Мясо тяжёлое: лишнее — в холодный шкафчик (50 кусков).\n🏠 Дом и задний двор — только твои, чужих там нет. В городе, на рынке, в лесу и подземелье ты встречаешь других всадников (комнаты до пяти).\n💀 Смерть: минус 20 монет за спасение и прочность снаряжения падает. Меч точится до +3 и чинится у оружейника.\n🔮 Квесты — только у мага из волшебного шара дома: сам он их не присылает.',
+reset:'Начать заново',resetAsk:'Начать заново? Персонаж и дракон в этом браузере пропадут.',
+welcomeBack:'С возвращением, всадник!',
+},
+en:{title:'Dragon RPG — a rider and their dragon',edTitle:'✨ Create your rider',
+edSub:'First create your rider. You do not choose a dragon — it will choose you itself.',
+nick:'Nickname',gender:'Gender',girl:'♀ Girl',boy:'♂ Boy',hair:'Hairstyle',hairColor:'Hair color',
+start:'Begin the rider’s path ✨',saveNote:'Your character is saved in this browser. No account needed.',
+previewNote:'This is how your rider will look',nickPh:'What is your name, rider?',
+level:'Level',dragon:'Dragon',coins:'coins',kg:'kg',
+home:'🏠 Your home',yard:'🌿 Backyard',city:'🏘 City',market:'🛒 Market',
+forest:'🌲 Forest',forest2:'🌲🌲 Deeper forest',forest3:'🌲🌲🌲 Deep woods',dungeon:'🏰 Dungeon labyrinth',
+online:'Online',offline:'offline: playing solo',chatPh:'Write to the whole world…',
+bag:'🎒 Rider’s bag',sort:'🧺 Tidy up',bagWeight:'Bag weight',bagHint:'Items can be dragged. Tap an item for actions. Worn gear lives in the rider window, not the bag.',
+bagEmpty:'The bag is empty. Loot and purchases will lie here.',
+char:'🧑 Your rider',ridersOnline:'👥 Riders online',
+onlineSub:'Everyone currently in the game. Tap a rider to see their page.',
+nobodyOnline:'Nobody is online yet. You are the first in this world!',
+help:'❓ How to play',close:'Close',use:'✋ Use',attack:'⚔️ Attack',
+sleeping:'💤 sleeping at home',withYou:'🐉 beside you',atHome:'🏠 waiting at home',hungry:'🍖 hungry!',
+quest:'Mage’s quest',questDone:'Done! Return to the crystal ball at home.',
+interact:'E — ',tooFar:'Come closer',cooldown:'Cooldown…',
+lootLine:'Loot',nothing:'nothing',meat:'meat',xpWord:'XP',
+youDied:'The rider has fallen…',deathText:'You were carried from the battlefield, your dragon brought you home and your wounds were bandaged. Rescue cost 20 coins and your gear is badly battered — repair it at the market.',
+deathPoor:'You were carried home and bandaged. Rescue took all the coins you had (20 needed) and your gear is badly battered.',
+wake:'You wake at home, rested. Your dragon snores beside you.',
+honor:'The Rider’s Honor',honorText:'To be a dragon rider is a great honor.\nIf a dragon has chosen you, respect its choice.\nLove it, feed it, and grow together with it.',
+dragonChose:'A dragon has chosen you!',dragonChose2:'It is already waiting at home in its nest. Feed it from the bowl and take it with you. Quests come from the mage in the crystal ball.',
+talentsWord:'Dragon talents (in words, no numbers):',
+worn:'Worn gear',rings:'Rings (3 slots)',emptySlot:'empty',durability:'Durability',
+sharpening:'Sharpening',takeOff:'Take off into bag',equip:'Equip',eat:'Eat',feedDragon:'Feed the dragon',
+useItem:'Use',drop:'Drop',sellFor:'Sell for',buy:'Buy',
+needLevel:'Too early to equip: requires level',equipped:'Item equipped.',unequipped:'Item taken off into the bag.',
+notEnoughCoins:'Not enough coins. Sell herbs, mushrooms, eggs or crystals.',
+tooHeavy:'Your bag is over its weight limit! Meat is heavy — keep the extra in the cold magic cabinet at home.',
+healWho:'One jar fully heals one of you. Who should it heal?',healSelf:'🧑 Yourself',healDragon:'🐉 The dragon',notNow:'Not now',
+levelUp:'⭐ Level up!',dragonLevelUp:'🐉⭐ Your dragon grew! Level up!',
+bite:'Bitten! Ouch!',dragonSaved:'🐉 Your dragon pulled you out of the bite!',
+fistWeak:'Bare fists can barely hurt it! Buy a sword from the smith at the market.',
+noSword:'No sword — you punch. The smith at the market sells swords.',
+gathering:'Gathering…',gathered:'Gathered',chest:'Chest',chestEmpty:'The chest is empty… someone took it all.',
+chestAlready:'This chest is already open.',chestFar:'Come closer to the chest.',chestCooldown:'Chests are rare: you cannot open another one soon.',
+dragonHungryHome:'🍖 Your dragon got hungry and flew home to sleep. Feed it from the bowl at home.',
+dragonFed:'Nom nom! Your dragon ate and is happy.',dragonFull:'It is full, happy and purring. No more needed.',
+noMeatBag:'No meat in your bag.',dragonSleeping:'Your dragon is asleep at home: it is hungry. Feed it from the bowl and it will come with you.',
+takeDragon:'🐉 Take the dragon with you',leaveDragon:'🏠 Leave the dragon at home',
+dragonFollows:'Your dragon happily trots after you!',dragonStays:'Your dragon stayed home in its nest.',
+eggsCollected:'🥚 Eggs collected',noEggs:'No eggs yet. Hens lay rarely — about a pair of eggs a day for the whole yard.',
+chickensWord:'Hens in the yard',eggsWaiting:'eggs waiting in the coop',
+sleep:'🛏️ Sleep (restores health)',slept:'You slept and feel fully rested.',
+drink:'💧 Drink from the fountain',drank:'Fountain water refreshes and heals you.',
+coldBox:'❄️ Cold magic cabinet',coldText:'Magical cold drifts from the cabinet, snowflakes circle over its lid. Meat keeps here and does not drag your bag down. It holds 50 pieces.',
+inBox:'Meat in the cabinet',inBag:'meat in your bag',put1:'Put 1 in',putAll:'Put all in',take1:'Take 1 out',takeFit:'Take as much as fits',
+boxFull:'The cabinet is full: it holds 50 pieces of meat.',boxEmpty:'No meat in the cabinet.',
+bowl:'Dragon’s bowl',bowlText:'Meat in the bowl',putMeatBowl:'🍖 Put meat from bag into the bowl',
+feedFromBowl:'🐉 Feed the dragon from the bowl',bowlEmpty:'The bowl is empty. Take meat from the cold cabinet or buy it at the market.',
+nest:'Dragon’s nest',bed:'Bed',ball:'Crystal ball',coop:'Chicken coop',fountain:'Fountain',
+collectEggs:'🥚 Collect eggs',talk:'Talk',shop:'Shop',
+healer:'Healer',guard:'Guard',elder:'Elder',smith:'Smith',armorShop:'Armor stall',
+foodShop:'Food stall',dragonShop:'Dragon shop',
+healMe:'❤️ Heal me',healMyDragon:'🐉 Heal my dragon',buyJar:'🫙 Health jar (full heal)',
+buySword:'Rider’s sword',sharpenSword:'Sharpen sword',repairSword:'Repair sword',
+repairArmor:'Repair all worn armor and shield',swordMax:'Sword already sharpened to +3',swordFull:'Sword at full durability',
+armorFull:'Armor at full durability',buySwordFirst:'Buy a sword first',
+sharpened:'Sword sharpened to',repaired:'Repaired: full durability',
+sellStuff:'Sell loot',chickenBuy:'Backyard hen (max 6)',
+yardFull:'The yard cannot fit more than six hens.',
+bought:'Bought',sold:'Sold for',
+questOffer:'New quest',questAccept:'✨ Take the quest',questTurnIn:'🎁 Turn in the quest',questLater:'Later',
+questReward:'Reward',questProgress:'Done',questActive:'The quest is not finished yet. Come back when it is done.',
+questAllDone:'You finished all my quests, rider. Live, grow with your dragon, and peek into the dungeon for chests!',
+mageName:'Mage in the crystal ball',
+helpText:'Walk with WASD / arrows or drag the joystick on a phone. The camera follows you.\n\n⚔️ Attack — Space / F / sword button / click a creature. Attacks have a cooldown; you cannot punch non-stop. No sword means no sword strike!\n✋ Use — E or click an item, NPC, bowl or ball. Resources are gathered only by clicking them.\n🎒 Bag — B, rider — C, online — O, chat — Enter.\n\n🐉 A hungry dragon sleeps at home and will not come with you. Feed it from the bowl at home or with meat from your bag. Meat is heavy: keep extra in the cold cabinet (50 pieces).\n🏠 Home and backyard are yours alone. In the city, market, forest and dungeon you meet other riders (rooms of up to five).\n💀 Death: minus 20 coins for rescue and gear durability drops. The sword sharpens to +3 and is repaired by the smith.\n🔮 Quests come only from the mage in the crystal ball at home — he never sends them by himself.',
+reset:'Start over',resetAsk:'Start over? Your character and dragon in this browser will be gone.',
+welcomeBack:'Welcome back, rider!',
+}};
+const t=k=>(L[LANG]&&L[LANG][k])||L.ru[k]||k;
+const nm=o=>o?(o[LANG]||o.ru):'';
+
+/* ================= catalogs ================= */
+const HAIR_COLORS=['#6b4632','#2e2a33','#e8c37a','#b5523c','#e8a7bf','#7fb6d9','#8fd0a5','#a78bdb','#f2f2f2'];
+const DRAGONS=[
+ {id:'red',name:{ru:'красный',en:'red'},island:{ru:'вулканического острова',en:'a volcanic island'},story:{ru:'Он греется у огня и фыркает искрами, когда доволен.',en:'It warms itself by the fire and puffs sparks when happy.'}},
+ {id:'blue',name:{ru:'синий',en:'blue'},island:{ru:'острова приливов',en:'an island of tides'},story:{ru:'Он слушает воду и обожает плескаться в миске.',en:'It listens to water and loves splashing in its bowl.'}},
+ {id:'green',name:{ru:'зелёный',en:'green'},island:{ru:'лесного острова',en:'a forest island'},story:{ru:'Он пахнет травами и прячется в цветах.',en:'It smells of herbs and hides in flowers.'}},
+ {id:'yellow',name:{ru:'жёлтый',en:'yellow'},island:{ru:'песчаного острова',en:'a sandy island'},story:{ru:'Он солнечный, тёплый и вечно сонный на солнышке.',en:'It is sunny, warm and forever sleepy in the sun.'}},
+ {id:'purple',name:{ru:'фиолетовый',en:'purple'},island:{ru:'сумеречного острова',en:'a twilight island'},story:{ru:'Он просыпается к вечеру и смотрит на звёзды.',en:'It wakes toward evening and watches the stars.'}},
+ {id:'brown',name:{ru:'коричневый',en:'brown'},island:{ru:'земляного острова',en:'an earthen island'},story:{ru:'Он тащит домой камушки и складывает их у гнёздышка.',en:'It drags little stones home and stacks them by its nest.'}},
+ {id:'white',name:{ru:'белый',en:'white'},island:{ru:'снежного острова',en:'a snowy island'},story:{ru:'Он тихий, чистый и любит холодный воздух из окна.',en:'It is quiet, clean and loves cold air from the window.'}},
+ {id:'black',name:{ru:'чёрный',en:'black'},island:{ru:'пещерного острова',en:'a cave island'},story:{ru:'Он тихий, осторожный и долго смотрит, прежде чем довериться.',en:'It is quiet and careful, and watches long before trusting.'}},
+ {id:'gold',name:{ru:'золотой',en:'golden'},island:{ru:'острова рассвета',en:'an island of dawn'},story:{ru:'Он собирает всё блестящее и гордо показывает тебе находки.',en:'It collects everything shiny and proudly shows you its finds.'}},
+ {id:'silver',name:{ru:'серебряный',en:'silver'},island:{ru:'лунного острова',en:'a moonlit island'},story:{ru:'Он мурлычет ночью, когда луна смотрит в окно.',en:'It purrs at night when the moon looks in the window.'}}];
+const dragonById=id=>DRAGONS.find(d=>d.id===id)||DRAGONS[2];
+// Hidden talents: real numbers inside, only words outside. Colour never affects them.
+const TALENT_WORDS={
+ dodge:{ru:'кажется, он очень ловкий и часто уворачивается сам и уводит тебя',en:'it seems very nimble and often dodges, pulling you along'},
+ travel:{ru:'кажется, дорога с ним короче и шаг легче',en:'the road seems shorter and your step lighter with it'},
+ damage:{ru:'кажется, он бьёт сильнее, чем выглядит',en:'it seems to hit harder than it looks'},
+ guard:{ru:'кажется, он бережёт тебя и прикрывает в бою',en:'it seems to guard you and cover you in battle'},
+ heal:{ru:'кажется, рядом с ним раны затягиваются быстрее',en:'wounds seem to close faster beside it'},
+ luck:{ru:'кажется, рядом с ним находки попадаются чаще',en:'finds seem to turn up more often beside it'}};
+const MOBS={
+ rat:{name:{ru:'крыса',en:'rat'},hp:42,dmg:9,meat:1,coins:2,xp:8,h:86},
+ boar:{name:{ru:'кабанчик',en:'boar'},hp:78,dmg:16,meat:2,coins:4,xp:14,h:108},
+ wolf:{name:{ru:'волк',en:'wolf'},hp:92,dmg:28,meat:2,coins:6,xp:20,h:120},
+ golem:{name:{ru:'каменный голем',en:'stone golem'},hp:165,dmg:24,meat:0,coins:13,xp:32,h:162},
+ harpy:{name:{ru:'гарпия',en:'harpy'},hp:105,dmg:22,meat:2,coins:11,xp:30,h:152},
+ bat:{name:{ru:'летучая мышь',en:'bat'},hp:56,dmg:15,meat:1,coins:5,xp:16,h:96},
+ skeleton:{name:{ru:'скелет',en:'skeleton'},hp:110,dmg:24,meat:0,coins:10,xp:28,h:152},
+ imp:{name:{ru:'бесёнок',en:'imp'},hp:70,dmg:18,meat:0,coins:8,xp:22,h:106},
+ ghoul:{name:{ru:'упырь',en:'ghoul'},hp:130,dmg:30,meat:0,coins:12,xp:36,h:152},
+ skeletonMage:{name:{ru:'скелет-маг',en:'skeleton mage'},hp:100,dmg:34,meat:0,coins:14,xp:42,h:154},
+ wraith:{name:{ru:'призрак',en:'wraith'},hp:120,dmg:38,meat:0,coins:16,xp:50,h:158},
+ boneKnight:{name:{ru:'костяной рыцарь',en:'bone knight'},hp:220,dmg:44,meat:0,coins:26,xp:80,h:178}};
+const RES={
+ herb:{name:{ru:'Травы',en:'Herbs'},img:'item-herb',w:52,h:52,weight:.1,sell:4,gather:2.2},
+ mushroom:{name:{ru:'Грибы',en:'Mushrooms'},img:'item-mushroom',w:50,h:50,weight:.15,sell:5,gather:2.8},
+ flower:{name:{ru:'Цветы',en:'Flowers'},img:'item-flower',w:54,h:54,weight:.05,sell:6,gather:3.2},
+ crystal:{name:{ru:'Кристаллы',en:'Crystals'},img:'item-crystal',w:46,h:58,weight:.4,sell:18,gather:4.5}};
+const STACK_ITEMS={
+ meat:{name:{ru:'Мясо',en:'Meat'},img:'item-meat',w:64,h:70,weight:2.5,desc:{ru:'Тяжёлое! Корми дракона из сумки где угодно. Лишнее храни дома в холодном шкафчике.',en:'Heavy! Feed your dragon from the bag anywhere. Keep extra in the cold cabinet at home.'}},
+ eggs:{name:{ru:'Яйца',en:'Eggs'},img:'item-egg',w:48,h:48,weight:.1,desc:{ru:'От своих курочек. Продать на рынке.',en:'From your own hens. Sell at the market.'}},
+ herb:RES.herb,mushroom:RES.mushroom,flower:RES.flower,crystal:RES.crystal,
+ apple:{name:{ru:'Яблоки',en:'Apples'},img:'item-apple',w:44,h:44,weight:.2,desc:{ru:'Съесть для сил: немного лечит.',en:'Eat for strength: heals a little.'}},
+ healthJar:{name:{ru:'Банка здоровья',en:'Health jar'},img:'health-jar',w:44,h:62,weight:.7,desc:{ru:'Полностью лечит тебя или дракона — на выбор.',en:'Fully heals you or your dragon — your choice.'}}};
+const GEAR_CATALOG=[
+ ['helmet1','helmet',{ru:'Кожаный шлем',en:'Leather helmet'},1,35,.8],['helmet2','helmet',{ru:'Железный шлем',en:'Iron helmet'},3,95,1.6],['helmet3','helmet',{ru:'Сияющий шлем',en:'Radiant helmet'},5,220,2.2],
+ ['armor1','armor',{ru:'Кожаная броня',en:'Leather armor'},1,70,2.2],['armor2','armor',{ru:'Кольчуга',en:'Chainmail'},3,180,4.2],['armor3','armor',{ru:'Драконья броня',en:'Dragon armor'},5,420,5.5],
+ ['pants1','pants',{ru:'Дорожные штаны',en:'Travel pants'},1,45,.9],['pants2','pants',{ru:'Крепкие штаны',en:'Sturdy pants'},3,120,1.7],['pants3','pants',{ru:'Рыцарские штаны',en:'Knight pants'},5,280,2.6],
+ ['gloves1','gloves',{ru:'Кожаные перчатки',en:'Leather gloves'},1,25,.3],['gloves2','gloves',{ru:'Железные перчатки',en:'Iron gloves'},3,70,.7],['gloves3','gloves',{ru:'Сияющие перчатки',en:'Radiant gloves'},5,170,1],
+ ['boots1','boots',{ru:'Дорожные ботинки',en:'Travel boots'},1,30,.8],['boots2','boots',{ru:'Крепкие ботинки',en:'Sturdy boots'},3,85,1.4],['boots3','boots',{ru:'Рыцарские ботинки',en:'Knight boots'},5,200,2],
+ ['bracers1','bracers',{ru:'Кожаные наручи',en:'Leather bracers'},1,28,.5],['bracers2','bracers',{ru:'Железные наручи',en:'Iron bracers'},3,80,1],['bracers3','bracers',{ru:'Сияющие наручи',en:'Radiant bracers'},5,190,1.5]
+].map(a=>({id:a[0],slot:a[1],name:a[2],level:a[3],price:a[4],weight:a[5],tier:+a[0].slice(-1)}));
+const GEAR_BY_ID={};GEAR_CATALOG.forEach(g=>GEAR_BY_ID[g.id]=g);
+const SLOT_NAMES={helmet:{ru:'Шлем',en:'Helmet'},armor:{ru:'Броня',en:'Armor'},pants:{ru:'Штаны',en:'Pants'},
+ gloves:{ru:'Перчатки',en:'Gloves'},boots:{ru:'Ботинки',en:'Boots'},bracers:{ru:'Наручи',en:'Bracers'}};
+const SHIELDS=[null,
+ {name:{ru:'Деревянный щит',en:'Wooden shield'},price:60,bonus:{ru:'удары смягчаются',en:'blows are softened'}},
+ {name:{ru:'Крепкий щит',en:'Sturdy shield'},price:160,bonus:{ru:'удары заметно смягчаются',en:'blows are noticeably softened'}},
+ {name:{ru:'Сияющий щит',en:'Radiant shield'},price:340,bonus:{ru:'удары сильно смягчаются',en:'blows are strongly softened'}}];
+const RINGS={
+ ember:{name:{ru:'Кольцо искры',en:'Ember ring'},bonus:{ru:'удары чуть сильнее',en:'strikes hit a little harder'}},
+ leaf:{name:{ru:'Кольцо листа',en:'Leaf ring'},bonus:{ru:'раны затягиваются быстрее',en:'wounds close faster'}},
+ stone:{name:{ru:'Кольцо камня',en:'Stone ring'},bonus:{ru:'тебя труднее ранить',en:'you are harder to hurt'}},
+ wind:{name:{ru:'Кольцо ветра',en:'Wind ring'},bonus:{ru:'шаг легче и ты ловчее',en:'your step is lighter and you are nimbler'}},
+ luck:{name:{ru:'Кольцо удачи',en:'Luck ring'},bonus:{ru:'находки попадаются чаще',en:'finds turn up more often'}},
+ heart:{name:{ru:'Кольцо сердца',en:'Heart ring'},bonus:{ru:'дракон рядом спокойнее и сытнее',en:'your dragon stays calmer and fuller beside you'}}};
+const RING_QUALITY=[null,{ru:'обычное',en:'common'},{ru:'редкое',en:'rare'},{ru:'сияющее',en:'radiant'}];
+const RING_PRICES=[0,80,180,380];
+const BAG_LIMIT=20, COLD_MAX=50, CHICKENS_MAX=6, EGG_INTERVAL=12*3600*1000;
+const QUESTS=[
+ {kind:'feed',need:1,coins:15,xp:20,title:{ru:'Покорми дракона',en:'Feed your dragon'},
+  text:{ru:'Твой дракон только что выбрал тебя. Возьми мясо из холодного шкафчика, положи в миску и покорми его. Потом возвращайся ко мне, к шару.',en:'Your dragon has just chosen you. Take meat from the cold cabinet, put it in the bowl and feed it. Then come back to me, to the ball.'}},
+ {kind:'gather',need:6,coins:25,xp:30,title:{ru:'Травы для мага',en:'Herbs for the mage'},
+  text:{ru:'Собери в лесу 6 вещей: травы, грибы или цветы вперемешку. Нажимай на них, чтобы собирать. Как наберётся шесть — возвращайся к шару.',en:'Gather 6 things in the forest: herbs, mushrooms or flowers in any mix. Click them to gather. When you have six, return to the ball.'}},
+ {kind:'killForest',need:3,coins:35,xp:45,meat:2,title:{ru:'Звери у тропы',en:'Beasts by the path'},
+  text:{ru:'У тропы в лесу расплодились звери. Одолей троих. Следи за восклицательным знаком: он вспыхивает перед укусом — успей отойти!',en:'Beasts have multiplied by the forest path. Defeat three. Watch for the exclamation mark: it flashes before a bite — step away in time!'}},
+ {kind:'sword',need:1,coins:20,xp:30,title:{ru:'Меч всадника',en:'A rider’s sword'},
+  text:{ru:'Кулаками далеко не уйдёшь. Купи меч у оружейника на рынке и надень его из сумки.',en:'Fists will not take you far. Buy a sword from the smith at the market and equip it from your bag.'}},
+ {kind:'armor',need:2,coins:40,xp:50,title:{ru:'Броня по частям',en:'Armor piece by piece'},
+  text:{ru:'Купи и надень две части брони в лавке брони на рынке. Броня по частям и по уровням: чем выше уровень вещи, тем крепче защита.',en:'Buy and equip two armor pieces at the armor stall. Armor comes in pieces and levels: higher level, stronger protection.'}},
+ {kind:'eggs',need:2,coins:30,xp:40,title:{ru:'Яйца от курочек',en:'Eggs from the hens'},
+  text:{ru:'Во дворе живут курочки. Собери 2 яйца из курятника. Несут они редко, так что заглядывай во двор почаще. Ещё курочек продают в лавке еды, но во дворе помещается шесть.',en:'Hens live in your yard. Collect 2 eggs from the coop. They lay rarely, so check the yard often. More hens are sold at the food stall, but the yard fits six.'}},
+ {kind:'killForest2',need:4,coins:60,xp:80,meat:3,title:{ru:'Глубже в лес',en:'Deeper into the forest'},
+  text:{ru:'Иди глубже в лес, за вторую тропу, и одолей четырёх существ там. Сытый дракон рядом очень поможет: он дерётся сам, по своему характеру.',en:'Go deeper into the forest, past the second path, and defeat four creatures there. A fed dragon beside you helps a lot: it fights on its own, by its character.'}},
+ {kind:'crystal',need:3,coins:80,xp:90,title:{ru:'Кристаллы для шара',en:'Crystals for the ball'},
+  text:{ru:'Моему шару нужны кристаллы: собери 3. Они растут глубоко в лесу и в подземелье, собираются дольше остальных.',en:'My ball needs crystals: gather 3. They grow deep in the forest and in the dungeon, and take longer to gather.'}},
+ {kind:'killDungeon',need:5,coins:120,xp:140,meat:3,title:{ru:'Скелеты лабиринта',en:'Skeletons of the labyrinth'},
+  text:{ru:'В конце чащи — вход в подземелье-лабиринт. Одолей там пятерых скелетов и тварей. Там же, в дальних углах, иногда прячутся редкие сундуки.',en:'At the end of the deep woods is the dungeon labyrinth. Defeat five skeletons and creatures there. Rare chests sometimes hide in its far corners.'}},
+ {kind:'dragonLevel',need:3,coins:100,xp:120,title:{ru:'Расти вместе',en:'Grow together'},
+  text:{ru:'Доведи дракона до 3-го уровня: корми его и бери с собой в лес. Вы растёте вместе — это и есть путь всадника.',en:'Bring your dragon to level 3: feed it and take it to the forest. You grow together — that is the rider’s path.'}}];
+
+/* ================= images ================= */
+const IMG={};
+function loadImg(name){if(!IMG[name]){const im=new Image();im.src='assets/'+name+'.webp';IMG[name]=im;}return IMG[name];}
+['room','yard','city','market-street','forest','map-cave','crystal-ball','cold-box','dragon-nest','meat-bowl','empty-bowl',
+ 'chicken-coop','egg-nest','garden-gate','signpost','city-fountain-front','mage','npc-healer','npc-guard','npc-elder',
+ 'market-merchant-smith','market-merchant-armor','market-merchant-food','market-merchant-dragon',
+ 'market-stall-smith','market-stall-armor','market-stall-food','market-stall-dragon','npc-rider-girl','npc-rider-boy',
+ 'chicken-white','chicken-brown','chicken-golden','chest-closed','chest-open','item-sword','item-meat','health-jar']
+ .forEach(loadImg);
+DRAGONS.forEach(d=>loadImg('dragon-'+d.id));
+Object.keys(MOBS).forEach(k=>loadImg('mob-'+k));
+['girl','boy'].forEach(g=>{for(let i=0;i<4;i++)loadImg('rider-'+g+'-'+i);});
+Object.values(STACK_ITEMS).forEach(it=>loadImg(it.img));
+GEAR_CATALOG.forEach(g=>loadImg('item-'+g.id));
+[1,2,3].forEach(i=>loadImg('item-shield'+i));
+Object.keys(RINGS).forEach(k=>loadImg('item-ring-'+k));
+loadImg('item-dragon-breastplate');loadImg('item-saddle');loadImg('item-coins');
+/* Hair recolour: brownish pixels in the top of the sprite take the chosen
+   colour, keeping their light and shade. The rest of the rider is untouched. */
+const tintCache={};
+function riderSprite(app){
+  const key=app.gender+app.hair+'-'+app.color;
+  if(tintCache[key])return tintCache[key];
+  const img=loadImg('rider-'+app.gender+'-'+app.hair);
+  if(!img.complete||!img.naturalWidth)return img;
+  if(app.color===0){tintCache[key]=img;return img;}
+  try{
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+    const x=c.getContext('2d');x.drawImage(img,0,0);
+    const data=x.getImageData(0,0,c.width,c.height),px=data.data;
+    const hex=HAIR_COLORS[app.color]||HAIR_COLORS[0];
+    const tr=parseInt(hex.slice(1,3),16),tg=parseInt(hex.slice(3,5),16),tb=parseInt(hex.slice(5,7),16);
+    const topLimit=c.height*0.46;
+    for(let yy=0;yy<topLimit;yy++)for(let xx=0;xx<c.width;xx++){
+      const i=(yy*c.width+xx)*4,r=px[i],g=px[i+1],b=px[i+2],a=px[i+3];
+      if(a<40)continue;
+      // hair is brown: red > green > blue, not too bright, not skin-pale
+      if(r>g+8&&g>b+4&&r<215&&!(r>190&&g>140)){
+        const lum=(0.35*r+0.45*g+0.2*b)/110;
+        px[i]=clamp(tr*lum,0,255);px[i+1]=clamp(tg*lum,0,255);px[i+2]=clamp(tb*lum,0,255);
+      }
+    }
+    x.putImageData(data,0,0);tintCache[key]=c;return c;
+  }catch(e){return img;}
+}
+
+/* ================= state ================= */
+const SAVE_KEY='dragonRpg2dSaveV1';
+let S=null;
+function rollTalents(){
+  const keys=Object.keys(TALENT_WORDS),tal={};
+  keys.forEach(k=>tal[k]=Math.random()*0.55);
+  // one or two strong gifts, the rest modest — every dragon is different
+  const shuffled=keys.sort(()=>Math.random()-0.5);
+  tal[shuffled[0]]=0.75+Math.random()*0.45;
+  if(Math.random()<0.65)tal[shuffled[1]]=0.6+Math.random()*0.4;
+  return tal;
+}
+function newState(nick,app){
+  const dragon=DRAGONS[Math.floor(Math.random()*DRAGONS.length)];
+  return{nick,app,level:1,xp:0,hp:100,coins:60,
+    dragon:{color:dragon.id,level:1,xp:0,hp:80,fullness:35,accompany:false,talents:rollTalents(),bond:0},
+    quest:0,questState:'none',questCount:0,
+    meat:0,eggs:0,herb:0,mushroom:0,flower:0,crystal:0,apple:1,healthJar:0,
+    coldMeat:4,bowlMeat:0,chickens:2,yardEggs:1,lastEggAt:Date.now(),
+    gearOwned:{},equipped:{},gearDur:{},
+    swordOwned:false,swordEquipped:false,swordPlus:0,swordDur:100,
+    shield:null,bagShields:[],rings:[null,null,null],bagRings:[],
+    dragonGearOwned:{},dragonGear:{},bagPos:{},chatLog:[],stats:{kills:0,gathered:0,deaths:0},
+    zone:'home',x:800,y:640};
+}
+function maxHp(){return 100+12*(S.level-1);}
+function dragonMaxHp(){return 80+16*(S.dragon.level-1);}
+function xpNeed(level){return 80*level;}
+function save(){if(S)try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+function loadSave(){
+  try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    const s=JSON.parse(raw);if(!s||!s.nick||!s.dragon)return null;
+    const base=newState(s.nick,s.app);
+    const merged=Object.assign(base,s);
+    merged.dragon=Object.assign(base.dragon,s.dragon);
+    if(!merged.dragon.talents)merged.dragon.talents=rollTalents();
+    return merged;
+  }catch(e){return null;}
+}
+function ensureYard(){
+  S.chickens=clamp(Math.floor(S.chickens||0),0,CHICKENS_MAX);
+  S.yardEggs=clamp(Math.floor(S.yardEggs||0),0,2);      // never more than a pair waiting
+  if(!(S.lastEggAt>0))S.lastEggAt=Date.now();
+  if(S.chickens>0&&Date.now()-S.lastEggAt>=EGG_INTERVAL){
+    if(S.yardEggs<2)S.yardEggs+=1;                      // one egg, however long away
+    S.lastEggAt=Date.now();
+  }
+}
+function ringBonus(kind){
+  return S.rings.reduce((n,r)=>n+(r&&r.kind===kind?r.tier:0),0);
+}
+function gearDur(id){return S.gearDur[id]==null?100:S.gearDur[id];}
+function armorProtection(){
+  let p=0;
+  Object.values(S.equipped).forEach(id=>{const g=GEAR_BY_ID[id];
+    if(g&&gearDur(id)>0)p+=g.tier*(0.35+0.65*gearDur(id)/100);});
+  if(S.shield&&S.shield.dur>0)p+=S.shield.tier*1.4*(0.35+0.65*S.shield.dur/100);
+  return p;
+}
+function bagWeight(){
+  let w=0;
+  Object.keys(STACK_ITEMS).forEach(k=>w+=(S[k]||0)*STACK_ITEMS[k].weight);
+  Object.keys(S.gearOwned).forEach(id=>{if(S.gearOwned[id]&&GEAR_BY_ID[id]&&!Object.values(S.equipped).includes(id))w+=GEAR_BY_ID[id].weight;});
+  w+=S.bagShields.length*2.4+S.bagRings.length*0.05;
+  if(S.swordOwned&&!S.swordEquipped)w+=1.8;
+  if(S.dragonGearOwned.breastplate&&!S.dragonGear.breastplate)w+=3.2;
+  if(S.dragonGearOwned.saddle&&!S.dragonGear.saddle)w+=4.5;
+  return Math.round(w*10)/10;
+}
+const canCarry=add=>bagWeight()+(add||0)<=BAG_LIMIT+0.001;
+
+/* ================= world layout ================= */
+const ZONES={
+ home:{w:1600,h:1000,bg:'room',safe:true,private:true},
+ yard:{w:2000,h:1250,bg:'yard',safe:true,private:true},
+ city:{w:2400,h:1500,bg:'city',safe:true},
+ market:{w:2400,h:1400,bg:'market-street',safe:true},
+ forest:{w:2600,h:1600,bg:'forest'},
+ forest2:{w:2600,h:1600,bg:'forest',filter:'brightness(.84) saturate(1.12) hue-rotate(-8deg)'},
+ forest3:{w:2600,h:1600,bg:'forest',filter:'brightness(.66) saturate(1.2) hue-rotate(-14deg)'},
+ dungeon:{w:2600,h:1600,bg:'map-cave',filter:'brightness(.72) saturate(.85) hue-rotate(10deg)',dark:true}};
+const DUNGEON_WALLS=[[430,0,34,760],[900,420,34,760],[1370,0,34,760],[1840,420,34,760],[2310,0,34,760],
+  [0,520,300,34],[620,1060,300,34],[1100,520,300,34],[1580,1060,300,34],[2050,520,300,34],
+  [200,180,220,30],[700,1330,220,30],[1150,180,220,30],[1650,1330,220,30],[2150,180,220,30],
+  [640,240,30,220],[1560,240,30,220],[640,1140,30,220],[2040,1140,30,220]];
+/* Exits are places in the world: walk along the path / through the gate and
+   you are there. No list of transitions anywhere. */
+const EXITS={
+ home:[{to:'yard',x:1010,y:610,sx:260,sy:640,label:{ru:'Дверь во двор',en:'Door to the yard'}}],
+ yard:[{to:'home',x:150,y:640,sx:1010,sy:730,label:{ru:'Дверь домой',en:'Door home'}},
+       {to:'city',x:1900,y:640,sx:220,sy:800,label:{ru:'Калитка в город',en:'Gate to the city'}}],
+ city:[{to:'yard',x:110,y:800,sx:1780,sy:640,label:{ru:'Тропа домой',en:'Path home'}},
+       {to:'market',x:2290,y:760,sx:220,sy:760,label:{ru:'Улица к рынку',en:'Street to the market'}},
+       {to:'forest',x:1200,y:110,sx:1300,sy:1460,label:{ru:'Тропа в лес',en:'Path to the forest'}}],
+ market:[{to:'city',x:110,y:760,sx:2180,sy:760,label:{ru:'Улица в город',en:'Street to the city'}}],
+ forest:[{to:'city',x:1300,y:1510,sx:1200,sy:300,label:{ru:'Тропа в город',en:'Path to the city'}},
+         {to:'forest2',x:2490,y:800,sx:220,sy:800,label:{ru:'Глубже в лес',en:'Deeper into the forest'}}],
+ forest2:[{to:'forest',x:110,y:800,sx:2380,sy:800,label:{ru:'Обратно к городу',en:'Back toward the city'}},
+          {to:'forest3',x:2490,y:800,sx:220,sy:800,label:{ru:'В чащу леса',en:'Into the deep woods'}}],
+ forest3:[{to:'forest2',x:110,y:800,sx:2380,sy:800,label:{ru:'Обратно из чащи',en:'Back from the deep woods'}},
+          {to:'dungeon',x:2490,y:800,sx:220,sy:800,label:{ru:'Вход в подземелье',en:'Dungeon entrance'}}],
+ dungeon:[{to:'forest3',x:110,y:800,sx:2380,sy:800,label:{ru:'Выход из подземелья',en:'Leave the dungeon'}}]};
+function zoneObjects(zone){
+  const O=[];
+  const add=(kind,x,y,img,h,r,label,extra)=>O.push(Object.assign({kind,x,y,img,h,r:r||40,label},extra||{}));
+  if(zone==='home'){
+    add('bed',300,430,null,0,80,{ru:'Кровать',en:'Bed'});
+    add('bowl',560,935,S&&S.bowlMeat>0?'meat-bowl':'empty-bowl',108,58,{ru:'Миска дракона',en:'Dragon’s bowl'});
+    add('nest',1040,860,'dragon-nest',156,88,{ru:'Гнёздышко дракона',en:'Dragon’s nest'});
+    add('ball',1330,720,'crystal-ball',176,70,{ru:'Волшебный шар',en:'Crystal ball'});
+    add('cold',330,860,'cold-box',138,84,{ru:'Холодный магический шкафчик',en:'Cold magic cabinet'});
+  }else if(zone==='yard'){
+    add('coop',520,430,'chicken-coop',246,110,{ru:'Курятник',en:'Chicken coop'});
+    add('eggnest',780,580,'egg-nest',108,52,{ru:'Гнездо с яйцами',en:'Egg nest'});
+    add('gate',1900,640,'garden-gate',216,68,{ru:'Калитка в город',en:'Gate to the city'});
+  }else if(zone==='city'){
+    add('fountain',1200,760,null,0,150,{ru:'Фонтан',en:'Fountain'});
+    add('npc',620,560,'npc-healer',178,48,{ru:'Лекарь',en:'Healer'},{npc:'healer'});
+    add('npc',1780,560,'npc-guard',192,48,{ru:'Страж',en:'Guard'},{npc:'guard'});
+    add('npc',1200,430,'npc-elder',188,48,{ru:'Старейшина',en:'Elder'},{npc:'elder'});
+    add('npc',860,980,'npc-rider-girl',170,48,{ru:'Всадница Мия',en:'Rider Mia'},{npc:'riderGirl'});
+    add('npc',1560,980,'npc-rider-boy',170,48,{ru:'Всадник Тим',en:'Rider Tim'},{npc:'riderBoy'});
+  }else if(zone==='market'){
+    add('stall',520,520,'market-stall-smith',306,120,{ru:'Оружейник',en:'Smith'},{shop:'smith'});
+    add('npc',520,700,'market-merchant-smith',178,48,{ru:'Оружейник',en:'Smith'},{npc:'smith'});
+    add('stall',1120,520,'market-stall-armor',306,120,{ru:'Лавка брони',en:'Armor stall'},{shop:'armor'});
+    add('npc',1120,700,'market-merchant-armor',178,48,{ru:'Лавка брони',en:'Armor stall'},{npc:'armor'});
+    add('stall',1720,520,'market-stall-food',306,120,{ru:'Лавка еды',en:'Food stall'},{shop:'food'});
+    add('npc',1720,700,'market-merchant-food',178,48,{ru:'Лавка еды',en:'Food stall'},{npc:'food'});
+    add('stall',1120,1080,'market-stall-dragon',306,120,{ru:'Лавка дракона',en:'Dragon shop'},{shop:'dragon'});
+    add('npc',1120,1240,'market-merchant-dragon',178,48,{ru:'Лавка дракона',en:'Dragon shop'},{npc:'dragon'});
+  }
+  (EXITS[zone]||[]).forEach(e=>add('exit',e.x,e.y,
+    (zone==='home'||(zone==='yard'&&e.to==='home'))?null:'signpost',132,34,e.label,{exit:e}));
+  return O;
+}
+
+/* ================= runtime ================= */
+const canvas=$('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;
+  canvas.width=W*DPR;canvas.height=H*DPR;}
+addEventListener('resize',resize);resize();
+if('ontouchstart'in window)document.body.classList.add('touch');
+const P={x:800,y:640,face:1,moving:false,walkPhase:0,atkCd:0,slash:0,hurt:0,dead:false};
+const DR={x:1040,y:820,face:-1,cd:0,fire:0,act:0};       // dragon companion in the world
+let zone='home',objects=[],mobs=[],resources=[],chests=[],warnings=[],others=[],chickens=[];
+let cam={x:0,y:0,shake:0},moveTarget=null,pendingAction=null,gathering=null;
+let floaters=[],effects=[],keys={},joyVec=null,exitCooldown=0,lastCombat=0,started=false;
+let presence=[],myId=null,ws=null,wsOnline=false,roomId=null;
+const now=()=>performance.now()/1000;
+
+let toastTimer=null;
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400);}
+function chatLine(html,cls){
+  const log=$('chatLog'),div=document.createElement('div');
+  if(cls)div.className=cls;div.innerHTML=html;log.appendChild(div);
+  while(log.children.length>140)log.removeChild(log.firstChild);
+  log.scrollTop=log.scrollHeight;
+}
+function sysChat(msg,cls){
+  chatLine(esc(msg),cls||'sys');
+  if(S){S.chatLog.push({m:msg,c:cls||'sys'});if(S.chatLog.length>90)S.chatLog.splice(0,S.chatLog.length-90);save();}
+}
+function lootChat(msg){sysChat('🎁 '+t('lootLine')+': '+msg,'loot');}
+function openOverlay(id){$(id).classList.add('open');}
+function closeOverlay(id){$(id).classList.remove('open');}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeOverlay(b.dataset.close));
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('pointerdown',e=>{
+  if(e.target===o&&o.id!=='editorOverlay')o.classList.remove('open');}));
+function anyOverlayOpen(){return!!document.querySelector('.overlay.open');}
+/* Generic dialog window: title, text, optional picture, buttons. */
+function dialog(title,text,buttons,img,bodyHtml){
+  $('dlgTitle').textContent=title;
+  $('dlgText').textContent=text||'';
+  const im=$('dlgImg');
+  if(img){im.src='assets/'+img+'.webp';im.style.display='block';}else im.style.display='none';
+  $('dlgBody').innerHTML=bodyHtml||'';
+  const box=$('dlgBtns');box.innerHTML='';
+  (buttons||[{label:t('close')}]).forEach(b=>{
+    const btn=document.createElement('button');btn.textContent=b.label;
+    if(b.primary)btn.className='primary';
+    if(b.disabled)btn.disabled=true;
+    btn.onclick=()=>{if(b.fn)b.fn();if(!b.keep)closeOverlay('dlgOverlay');};
+    box.appendChild(btn);
+  });
+  openOverlay('dlgOverlay');
+}
+
+/* ================= quests (only at the crystal ball) ================= */
+function questProgress(kind,n){
+  if(!S||S.questState!=='active')return;
+  const q=QUESTS[S.quest];if(!q||q.kind!==kind)return;
+  S.questCount=Math.min(q.need,S.questCount+(n||1));
+  if(S.questCount>=q.need){S.questState='ready';toast('🔮 '+t('questDone'));sysChat('🔮 '+t('quest')+': '+t('questDone'),'good');}
+  save();refreshHud();
+}
+function ballTalk(){
+  const q=QUESTS[S.quest];
+  if(!q){dialog(t('mageName'),t('questAllDone'),null,'mage');return;}
+  if(S.questState==='none'){
+    dialog(t('mageName')+' — '+nm(q.title),nm(q.text)+'\n\n'+t('questReward')+': 🪙 '+q.coins+
+      (q.meat?' + 🍖 '+q.meat:'')+' + ⭐ '+q.xp+' '+t('xpWord'),
+      [{label:t('questAccept'),primary:true,fn:()=>{
+          S.questState='active';S.questCount=0;
+          // some quests may already be satisfied by what you have/did
+          if(q.kind==='sword'&&S.swordEquipped)S.questCount=1;
+          if(q.kind==='armor')S.questCount=Object.keys(S.equipped).length;
+          if(q.kind==='dragonLevel')S.questCount=Math.min(q.need,S.dragon.level);
+          if(S.questCount>=q.need)S.questState='ready';
+          save();refreshHud();toast('🔮 '+nm(q.title));}},
+       {label:t('questLater')}],'mage');
+  }else if(S.questState==='ready'){
+    dialog(t('mageName')+' — '+nm(q.title),
+      (LANG==='en'?'Well done, rider! Here is your reward. Come back to the ball when you want the next quest — I never send them by myself.':
+                   'Молодец, всадник! Вот твоя награда. За следующим квестом приходи ко мне к шару сам — я их сам не присылаю.'),
+      [{label:t('questTurnIn'),primary:true,fn:()=>{
+          S.coins+=q.coins;gainXp(q.xp);
+          if(q.meat){if(canCarry(q.meat*2.5))S.meat+=q.meat;else S.coldMeat=Math.min(COLD_MAX,S.coldMeat+q.meat);}
+          lootChat('🪙 '+q.coins+(q.meat?' · 🍖 '+q.meat:'')+' · ⭐ '+q.xp+' '+t('xpWord')+' ('+t('quest')+')');
+          S.quest++;S.questState='none';S.questCount=0;save();refreshHud();}}],'mage');
+  }else{
+    dialog(t('mageName')+' — '+nm(q.title),
+      nm(q.text)+'\n\n'+t('questProgress')+': '+S.questCount+' / '+q.need+'\n'+t('questActive'),null,'mage');
+  }
+}
+function gainXp(n){
+  S.xp+=n;
+  while(S.xp>=xpNeed(S.level)){S.xp-=xpNeed(S.level);S.level++;S.hp=maxHp();
+    toast(t('levelUp')+' '+S.level);sysChat(t('levelUp')+' '+S.level,'good');}
+}
+function gainDragonXp(n){
+  const d=S.dragon;d.xp+=n;
+  while(d.xp>=xpNeed(d.level)){d.xp-=xpNeed(d.level);d.level++;d.hp=dragonMaxHp();
+    toast(t('dragonLevelUp')+' '+d.level);sysChat(t('dragonLevelUp')+' '+d.level,'good');
+    if(S.questState==='active'&&QUESTS[S.quest]&&QUESTS[S.quest].kind==='dragonLevel'){
+      S.questCount=Math.min(QUESTS[S.quest].need,d.level);
+      if(S.questCount>=QUESTS[S.quest].need){S.questState='ready';toast('🔮 '+t('questDone'));}}
+  }
+}
+
+/* ================= zones & travel ================= */
+const DANGEROUS=new Set(['forest','forest2','forest3','dungeon']);
+const MOB_TYPES={forest:['rat','rat','boar','wolf'],forest2:['boar','wolf','wolf','golem'],
+  forest3:['wolf','golem','harpy','wolf'],dungeon:['skeleton','skeleton','imp','bat','ghoul','skeletonMage','wraith','boneKnight']};
+const RES_TYPES={forest:['herb','mushroom','flower','herb'],forest2:['mushroom','herb','crystal','flower'],
+  forest3:['crystal','flower','mushroom','crystal'],dungeon:['crystal','mushroom','crystal','herb']};
+function inWall(x,y,pad){return DUNGEON_WALLS.some(w=>x>w[0]-(pad||0)&&x<w[0]+w[2]+(pad||0)&&y>w[1]-(pad||0)&&y<w[1]+w[3]+(pad||0));}
+function freePoint(z,avoid,minD){
+  const Z=ZONES[z];let best=null,bd=-1;
+  for(let i=0;i<80;i++){
+    const p={x:rnd(100,Z.w-100),y:rnd(130,Z.h-110)};
+    if(z==='dungeon'&&inWall(p.x,p.y,50))continue;
+    const d=avoid&&avoid.length?Math.min(...avoid.map(q=>dist(p,q))):1e9;
+    if(d>bd){bd=d;best=p;}
+    if(d>=(minD||0)&&Math.random()<0.5)break;
+  }
+  return best||{x:Z.w/2,y:Z.h/2};
+}
+let localSeq=1;
+function localSpawn(){
+  mobs=[];resources=[];chests=[];warnings=[];
+  if(!DANGEROUS.has(zone))return;
+  const counts={forest:9,forest2:10,forest3:11,dungeon:13};
+  for(let i=0;i<(counts[zone]||8);i++){
+    const types=MOB_TYPES[zone],type=types[Math.floor(Math.random()*types.length)];
+    const p=freePoint(zone,[P],340),tg=freePoint(zone,null,0);
+    mobs.push({id:'lm'+(localSeq++),type,x:p.x,y:p.y,tx:tg.x,ty:tg.y,hp:MOBS[type].hp,max:MOBS[type].hp,
+      state:'wander',windupUntil:0,biteAt:0,change:rnd(3,8),face:1,local:true});
+  }
+  for(let i=0;i<7;i++){
+    const types=RES_TYPES[zone],type=types[Math.floor(Math.random()*types.length)];
+    const p=freePoint(zone,resources,240);
+    resources.push({id:'lr'+(localSeq++),type,rare:Math.random()<0.15,x:p.x,y:p.y});
+  }
+  if(zone==='dungeon'){
+    const roll=Math.random(),n=roll<0.62?0:roll<0.92?1:2;
+    const spots=[[180,170],[1150,170],[2420,170],[180,1430],[1150,1430],[2420,1430],[660,800],[1900,800]]
+      .sort(()=>Math.random()-0.5).slice(0,n);
+    chests=spots.map(([x,y])=>({id:'lch'+(localSeq++),x,y,opened:false,local:true}));
+  }
+}
+function enterZone(z,x,y){
+  zone=z;P.x=x;P.y=y;moveTarget=null;pendingAction=null;gathering=null;
+  objects=zoneObjects(z);others=[];roomId=null;
+  chickens=[];
+  if(z==='yard'){ensureYard();
+    const kinds=['chicken-white','chicken-brown','chicken-golden'];
+    for(let i=0;i<S.chickens;i++)chickens.push({x:rnd(400,1500),y:rnd(500,1000),
+      tx:0,ty:0,change:rnd(1,4),img:kinds[i%3],face:1,phase:rnd(0,6)});
+  }
+  if(S.dragon.accompany){DR.x=x-70;P.face=1;DR.y=y+26;}
+  else{DR.x=1040;DR.y=820;}
+  if(wsOnline)wsSend({t:'loc',loc:z,x:Math.round(x),y:Math.round(y)});
+  else localSpawn();
+  if(DANGEROUS.has(z)&&wsOnline){mobs=[];resources=[];chests=[];warnings=[];}
+  S.zone=z;S.x=x;S.y=y;save();
+  $('zoneLabel').textContent=t(z);
+  cam.x=clamp(P.x-W/2,0,Math.max(0,ZONES[z].w-W));
+  cam.y=clamp(P.y-H/2,0,Math.max(0,ZONES[z].h-H));
+  exitCooldown=1.2;refreshHud();
+}
+function travel(exit){
+  const fade=$('fade');fade.style.opacity='1';
+  setTimeout(()=>{enterZone(exit.to,exit.sx,exit.sy);fade.style.opacity='0';},300);
+}
+
+/* ================= online ================= */
+function wsSend(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
+function sendProfile(){
+  if(!S)return;
+  wsSend({t:'hello',nick:S.nick,level:S.level,dragonColor:S.dragon.color,
+    dragonLevel:S.dragon.level,accompany:S.dragon.accompany,app:S.app,
+    gear:S.equipped,sword:S.swordEquipped,swordPlus:S.swordPlus,
+    shield:S.shield?S.shield.tier:0,rings:S.rings,luck:ringBonus('luck')});
+}
+function connect(){
+  try{
+    const proto=location.protocol==='https:'?'wss:':'ws:';
+    ws=new WebSocket(proto+'//'+location.host);
+  }catch(e){return;}
+  ws.onopen=()=>{wsOnline=true;sendProfile();
+    wsSend({t:'loc',loc:zone,x:Math.round(P.x),y:Math.round(P.y)});refreshHud();};
+  ws.onclose=()=>{wsOnline=false;others=[];presence=[];
+    if(started&&DANGEROUS.has(zone)&&!mobs.length)localSpawn();
+    refreshHud();setTimeout(connect,5000);};
+  ws.onerror=()=>{try{ws.close();}catch(e){}};
+  ws.onmessage=ev=>{
+    let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+    if(m.t==='welcome'){myId=m.id;presence=m.players||[];
+      if(S&&(!S.chatLog||!S.chatLog.length)&&(m.chat||[]).length)
+        m.chat.forEach(c=>chatLine(chatHtml(c)));
+    }
+    else if(m.t==='presence'){presence=m.players||[];if($('onlineOverlay').classList.contains('open'))renderOnline();}
+    else if(m.t==='loc'){roomId=m.room;}
+    else if(m.t==='room'){
+      if(m.loc!==zone)return;
+      roomId=m.room;
+      others=(m.players||[]).filter(p=>p.id!==myId);
+      mobs=(m.mobs||[]).map(x=>Object.assign({},x,{local:false}));
+      resources=m.resources||[];chests=m.chests||[];warnings=m.warnings||[];
+    }
+    else if(m.t==='chat')chatLine(chatHtml(m.msg));
+    else if(m.t==='bite')applyBite(m.type,m.dmg);
+    else if(m.t==='hitAck'){const mob=mobs.find(x=>x.id===m.id);
+      if(mob){mob.hp=m.hp;floater(mob.x,mob.y-70,'-'+m.dmg,'#fff');}}
+    else if(m.t==='loot')receiveLoot(m);
+    else if(m.t==='collected')receiveGather(m.kind,m.rare,m.n);
+    else if(m.t==='chestLoot')receiveChest(m);
+  };
+}
+function chatHtml(c){
+  return '<span class="loc">['+esc(t(c.loc)||c.loc)+']</span> <span class="nick">'+esc(c.nick)+':</span> '+esc(c.text);
+}
+setInterval(()=>{if(wsOnline&&started)wsSend({t:'pos',x:Math.round(P.x),y:Math.round(P.y),face:P.face});},120);
+
+/* ================= combat & loot ================= */
+function floater(x,y,text,color){floaters.push({x,y,text,color:color||'#fff',life:1.15});}
+function riderDamage(){
+  if(S.swordEquipped&&S.swordOwned)
+    return (16+4*S.swordPlus+2*S.level)*(0.45+0.55*S.swordDur/100)*(1+ringBonus('ember')*0.05);
+  return 5+S.level;   // bare fists: weak on purpose
+}
+function attack(){
+  if(P.dead||anyOverlayOpen())return;
+  if(P.atkCd>0)return;
+  const sword=S.swordEquipped&&S.swordOwned;
+  P.atkCd=sword?0.55:0.85;                       // cooldown: no non-stop punching
+  P.slash=0.22;
+  let best=null,bd=sword?146:112;
+  mobs.forEach(m=>{const d=dist(P,m);if(d<bd){bd=d;best=m;}});
+  if(!best){if(!sword&&Math.random()<0.3)toast(t('noSword'));return;}
+  P.face=best.x<P.x?-1:1;
+  const dmg=Math.round(riderDamage()*rnd(0.85,1.2));
+  if(sword)S.swordDur=clamp(S.swordDur-0.35,0,100);
+  hitMob(best,dmg,false);
+  if(!sword&&best.hp>dmg)toast(t('fistWeak'));
+}
+function hitMob(mob,dmg,fromDragon){
+  lastCombat=now();
+  effects.push({kind:'hit',x:mob.x,y:mob.y-46,life:0.28});
+  if(wsOnline&&!mob.local){wsSend({t:'hit',id:mob.id,dmg,fromDragon:!!fromDragon});return;}
+  mob.hp-=dmg;mob.state='chase';mob.target=true;
+  floater(mob.x,mob.y-70,'-'+dmg,fromDragon?'#c3a6e8':'#fff');
+  if(mob.hp<=0){
+    mobs=mobs.filter(x=>x.id!==mob.id);
+    const st=MOBS[mob.type],depth={forest:1,forest2:2,forest3:3,dungeon:3}[zone]||1;
+    receiveLoot({type:mob.type,meat:Math.random()<0.75?st.meat:0,
+      coins:Math.random()<0.85?Math.round(st.coins*(1+(depth-1)*0.4)):0,xp:st.xp,
+      loot:localRollLoot(mob.type,depth)});
+    setTimeout(()=>{if(started&&!wsOnline&&DANGEROUS.has(zone)){
+      const types=MOB_TYPES[zone],type=types[Math.floor(Math.random()*types.length)];
+      const p=freePoint(zone,[P],380);
+      warnings.push({id:'lw'+(localSeq++),type,x:p.x,y:p.y});
+      setTimeout(()=>{warnings=warnings.filter(w=>!(w.x===p.x&&w.y===p.y));
+        if(!wsOnline&&DANGEROUS.has(zone)&&dist(P,p)>240)
+          mobs.push({id:'lm'+(localSeq++),type,x:p.x,y:p.y,tx:p.x,ty:p.y,hp:MOBS[type].hp,
+            max:MOBS[type].hp,state:'wander',windupUntil:0,biteAt:0,change:5,face:1,local:true});
+      },3000);
+    }},9000);
+  }
+}
+function localRollLoot(type,depth){
+  const strong=({rat:0,boar:.04,wolf:.08,harpy:.12,golem:.15,imp:.07,skeleton:.1,ghoul:.13,
+    skeletonMage:.16,wraith:.2,boneKnight:.26}[type]||0)+(depth-1)*0.04;
+  const luck=ringBonus('luck');
+  if(Math.random()<0.2+strong+luck*0.03){
+    const kinds=Object.keys(RINGS),roll=Math.random()+strong;
+    return{kind:'ring',ring:{kind:kinds[Math.floor(Math.random()*kinds.length)],tier:roll>0.94?3:roll>0.7?2:1}};
+  }
+  if(Math.random()<0.07+strong*0.5){const roll=Math.random()+strong;
+    return{kind:'shield',shield:{tier:roll>0.95?3:roll>0.74?2:1}};}
+  if(Math.random()<0.3+luck*0.04)
+    return{kind:'find',find:['herb','mushroom','flower','crystal'][Math.floor(Math.random()*4)]};
+  return null;
+}
+function receiveLoot(m){
+  const parts=[];
+  if(m.coins){S.coins+=m.coins;parts.push('🪙 '+m.coins+' '+t('coins'));}
+  if(m.meat){
+    if(canCarry(m.meat*2.5)){S.meat+=m.meat;parts.push('🍖 '+m.meat+' '+t('meat'));}
+    else{S.coldMeat=Math.min(COLD_MAX,S.coldMeat+m.meat);
+      parts.push('🍖 '+m.meat+' '+t('meat')+' → ❄️');toast(t('tooHeavy'));}
+  }
+  if(m.loot){
+    if(m.loot.kind==='ring'){S.bagRings.push(m.loot.ring);
+      parts.push('💍 '+nm(RINGS[m.loot.ring.kind].name)+' ('+nm(RING_QUALITY[m.loot.ring.tier])+')');}
+    else if(m.loot.kind==='shield'){S.bagShields.push({tier:m.loot.shield.tier,dur:100});
+      parts.push('🛡️ '+nm(SHIELDS[m.loot.shield.tier].name));}
+    else if(m.loot.kind==='find'){S[m.loot.find]=(S[m.loot.find]||0)+1;
+      parts.push(nm(STACK_ITEMS[m.loot.find].name)+' +1');}
+  }
+  if(m.xp){gainXp(m.xp);if(S.dragon.accompany)gainDragonXp(Math.round(m.xp*0.8));
+    parts.push('⭐ '+m.xp+' '+t('xpWord'));}
+  S.stats.kills++;
+  lootChat(nm(MOBS[m.type].name)+': '+(parts.length?parts.join(' · '):t('nothing')));
+  if(zone==='forest')questProgress('killForest',1);
+  if(zone==='forest2'||zone==='forest3')questProgress('killForest2',1);
+  if(zone==='dungeon')questProgress('killDungeon',1);
+  save();refreshHud();
+}
+function applyBite(type,dmg){
+  if(P.dead||ZONES[zone].safe)return;
+  lastCombat=now();
+  const tal=S.dragon.talents;
+  if(S.dragon.accompany&&Math.random()<tal.dodge*0.16){
+    floater(P.x,P.y-156,t('dragonSaved'),'#c3a6e8');S.dragon.bond+=0.2;return;
+  }
+  let d=dmg*(1-Math.min(0.55,armorProtection()*0.055));
+  if(S.dragon.accompany)d*=1-tal.guard*0.14;
+  d*=1-ringBonus('stone')*0.04;
+  d=Math.max(1,Math.round(d*rnd(0.9,1.15)));
+  S.hp-=d;P.hurt=0.35;cam.shake=7;
+  floater(P.x,P.y-150,'-'+d+' 🦷','#ff8fab');toast(t('bite'));
+  // armor wears from bites; broken armor protects nothing
+  Object.values(S.equipped).forEach(id=>{S.gearDur[id]=clamp(gearDur(id)-1.6,0,100);});
+  if(S.shield)S.shield.dur=clamp(S.shield.dur-2,0,100);
+  if(S.hp<=0)die();
+  save();refreshHud();
+}
+function die(){
+  P.dead=true;S.stats.deaths++;
+  const paid=Math.min(20,S.coins);S.coins-=paid;      // rescue costs 20 coins
+  Object.values(S.equipped).forEach(id=>{S.gearDur[id]=clamp(gearDur(id)-35,0,100);});
+  if(S.shield)S.shield.dur=clamp(S.shield.dur-35,0,100);
+  if(S.swordOwned)S.swordDur=clamp(S.swordDur-25,0,100);
+  S.hp=Math.round(maxHp()*0.5);
+  S.dragon.accompany=false;S.dragon.hp=Math.max(1,Math.round(dragonMaxHp()*0.5));
+  sysChat('💀 '+t('youDied'),'bad');
+  setTimeout(()=>{
+    enterZone('home',420,560);P.dead=false;sendProfile();
+    dialog(t('youDied'),paid>=20?t('deathText'):t('deathPoor'),null,'dragon-'+S.dragon.color);
+  },900);
+  save();refreshHud();
+}
+function receiveGather(kind,rare,n){
+  S[kind]=(S[kind]||0)+n;S.stats.gathered+=n;
+  lootChat(nm(STACK_ITEMS[kind].name)+' +'+n+(rare?' ✨':''));
+  floater(P.x,P.y-150,'+'+n+' '+nm(STACK_ITEMS[kind].name),'#b7e4c7');
+  if(kind==='herb'||kind==='mushroom'||kind==='flower')questProgress('gather',n);
+  if(kind==='crystal')questProgress('crystal',n);
+  save();refreshHud();
+}
+function receiveChest(m){
+  if(m.already)return toast(t('chestAlready'));
+  if(m.far)return toast(t('chestFar'));
+  if(m.cooldown)return toast(t('chestCooldown'));
+  if(m.empty){lootChat(t('chest')+': '+t('chestEmpty'));return;}
+  const parts=[];
+  if(m.coins){S.coins+=m.coins;parts.push('🪙 '+m.coins);}
+  if(m.meat){if(canCarry(m.meat*2.5))S.meat+=m.meat;else S.coldMeat=Math.min(COLD_MAX,S.coldMeat+m.meat);
+    parts.push('🍖 '+m.meat);}
+  if(m.crystals){S.crystal+=m.crystals;parts.push('💎 '+m.crystals);}
+  if(m.loot&&m.loot.kind==='ring'){S.bagRings.push(m.loot.ring);
+    parts.push('💍 '+nm(RINGS[m.loot.ring.kind].name));}
+  if(m.loot&&m.loot.kind==='shield'){S.bagShields.push({tier:m.loot.shield.tier,dur:100});
+    parts.push('🛡️ '+nm(SHIELDS[m.loot.shield.tier].name));}
+  if(m.loot&&m.loot.kind==='find'){S[m.loot.find]++;parts.push(nm(STACK_ITEMS[m.loot.find].name)+' +1');}
+  lootChat(t('chest')+': '+parts.join(' · '));
+  toast('🎁 '+parts.join(' · '));
+  save();refreshHud();
+}
+function startGather(res){
+  gathering={res,until:now()+RES[res.type].gather*(res.rare?2.2:1),total:RES[res.type].gather*(res.rare?2.2:1)};
+  if(wsOnline)wsSend({t:'gather',id:res.id});
+}
+function finishGather(){
+  const res=gathering.res;gathering=null;
+  if(wsOnline){wsSend({t:'collect',id:res.id});return;}
+  resources=resources.filter(r=>r.id!==res.id);
+  receiveGather(res.type,res.rare,res.rare?2:1);
+  setTimeout(()=>{if(!wsOnline&&DANGEROUS.has(zone)&&resources.length<7){
+    const types=RES_TYPES[zone],type=types[Math.floor(Math.random()*types.length)];
+    const p=freePoint(zone,resources,240);
+    resources.push({id:'lr'+(localSeq++),type,rare:Math.random()<0.15,x:p.x,y:p.y});
+  }},35000+Math.random()*30000);
+}
+
+/* ================= interactions ================= */
+function nearestObject(maxD){
+  let best=null,bd=maxD||120;
+  objects.forEach(o=>{if(o.kind==='exit')return;const d=dist(P,o);if(d<bd){bd=d;best=o;}});
+  return best;
+}
+function interact(){
+  if(anyOverlayOpen()||P.dead)return;
+  const o=nearestObject(155);
+  if(!o)return;
+  doInteract(o);
+}
+function doInteract(o){
+  if(o.kind==='ball')ballTalk();
+  else if(o.kind==='bed'){
+    dialog(t('bed'),LANG==='en'?'Your cozy bed. The dragon snores in its nest nearby.':'Твоя уютная кровать. Дракон сопит в гнёздышке рядом.',
+      [{label:t('sleep'),primary:true,fn:()=>{S.hp=maxHp();S.dragon.hp=dragonMaxHp();
+        toast(t('slept'));sysChat('🛏️ '+t('slept'),'good');save();refreshHud();}},
+       {label:t('close')}]);
+  }
+  else if(o.kind==='bowl')bowlTalk();
+  else if(o.kind==='nest')nestTalk();
+  else if(o.kind==='cold')coldTalk();
+  else if(o.kind==='coop'||o.kind==='eggnest')coopTalk();
+  else if(o.kind==='fountain'){
+    dialog(t('fountain'),LANG==='en'?'Clear water sparkles. Riders rest here.':'Чистая вода блестит на солнце. Всадники отдыхают здесь.',
+      [{label:t('drink'),primary:true,fn:()=>{S.hp=clamp(S.hp+maxHp()*0.35,0,maxHp());
+        toast(t('drank'));save();refreshHud();}},{label:t('close')}],'city-fountain-front');
+  }
+  else if(o.kind==='npc')npcTalk(o.npc);
+  else if(o.kind==='stall')openShop(o.shop);
+  else if(o.kind==='gate')toast(nm(o.label));
+}
+function feedDragonFrom(source){   // source: 'bowl' | 'bag'
+  const d=S.dragon;
+  if(d.fullness>=97){toast(t('dragonFull'));return false;}
+  if(source==='bowl'){if(S.bowlMeat<1){toast(t('bowlEmpty'));return false;}S.bowlMeat--;}
+  else{if(S.meat<1){toast(t('noMeatBag'));return false;}S.meat--;}
+  d.fullness=clamp(d.fullness+34,0,100);
+  d.hp=clamp(d.hp+dragonMaxHp()*0.3,0,dragonMaxHp());d.bond+=1;
+  gainDragonXp(6);questProgress('feed',1);
+  toast('🍖 '+t('dragonFed'));sysChat('🍖 '+t('dragonFed'),'good');
+  effects.push({kind:'hearts',x:DR.x,y:DR.y-80,life:1.1});
+  objects=zoneObjects(zone);save();refreshHud();sendProfile();
+  return true;
+}
+function bowlTalk(){
+  dialog(t('bowl'),t('bowlText')+': '+S.bowlMeat+' 🍖\n'+t('inBag')+': '+S.meat+' 🍖\n'+
+    t('dragon')+': '+Math.round(S.dragon.fullness)+'% '+(S.dragon.fullness<25?'('+t('hungry')+')':''),
+    [{label:t('putMeatBowl'),fn:()=>{
+        if(S.meat<1)return toast(t('noMeatBag'));
+        const n=Math.min(S.meat,5-S.bowlMeat);
+        if(n<=0)return toast(t('dragonFull'));
+        S.meat-=n;S.bowlMeat+=n;objects=zoneObjects(zone);save();refreshHud();bowlTalk();},keep:true},
+     {label:t('feedFromBowl'),primary:true,fn:()=>{if(feedDragonFrom('bowl'))bowlTalk();},keep:true},
+     {label:t('close')}],S.bowlMeat>0?'meat-bowl':'empty-bowl');
+}
+function nestTalk(){
+  const d=S.dragon,dr=dragonById(d.color);
+  const talents=Object.keys(d.talents).sort((a,b)=>d.talents[b]-d.talents[a]).slice(0,2)
+    .map(k=>'• '+nm(TALENT_WORDS[k])).join('\n');
+  const hungry=d.fullness<25;
+  dialog('🐉 '+nm(dr.name)+' '+t('dragon').toLowerCase()+' · '+t('level')+' '+d.level,
+    nm(dr.story)+'\n\n'+t('talentsWord')+'\n'+talents+'\n\n'+
+    (hungry?t('dragonSleeping'):d.accompany?t('withYou'):t('atHome')),
+    [{label:d.accompany?t('leaveDragon'):t('takeDragon'),primary:true,disabled:hungry&&!d.accompany,
+      fn:()=>{d.accompany=!d.accompany;
+        if(d.accompany){DR.x=P.x-70;DR.y=P.y+26;toast(t('dragonFollows'));}
+        else toast(t('dragonStays'));
+        save();refreshHud();sendProfile();}},
+     {label:t('feedDragon')+' 🍖',fn:()=>{feedDragonFrom('bag');},keep:true},
+     {label:t('close')}],'dragon-'+d.color);
+}
+function coldTalk(){
+  const btn=(label,fn)=>({label,keep:true,fn:()=>{fn();coldTalk();}});
+  dialog(t('coldBox'),t('coldText')+'\n\n'+t('inBox')+': '+S.coldMeat+' / '+COLD_MAX+' 🍖\n'+t('inBag')+': '+S.meat+' 🍖',
+    [btn(t('put1'),()=>{if(S.meat<1)return toast(t('noMeatBag'));
+        if(S.coldMeat>=COLD_MAX)return toast(t('boxFull'));S.meat--;S.coldMeat++;save();refreshHud();}),
+     btn(t('putAll'),()=>{if(S.meat<1)return toast(t('noMeatBag'));
+        const n=Math.min(S.meat,COLD_MAX-S.coldMeat);if(n<=0)return toast(t('boxFull'));
+        S.meat-=n;S.coldMeat+=n;save();refreshHud();}),
+     btn(t('take1'),()=>{if(S.coldMeat<1)return toast(t('boxEmpty'));
+        if(!canCarry(2.5))return toast(t('tooHeavy'));S.coldMeat--;S.meat++;save();refreshHud();}),
+     btn(t('takeFit'),()=>{if(S.coldMeat<1)return toast(t('boxEmpty'));
+        let n=0;while(S.coldMeat>0&&canCarry(2.5)){S.coldMeat--;S.meat++;n++;}
+        if(!n)toast(t('tooHeavy'));save();refreshHud();}),
+     {label:t('close')}],'cold-box');
+}
+function coopTalk(){
+  ensureYard();
+  dialog('🐔 '+t('coop'),
+    t('chickensWord')+': '+S.chickens+' / '+CHICKENS_MAX+'\n'+t('eggsWaiting')+': '+S.yardEggs+' 🥚\n'+
+    (LANG==='en'?'Hens lay rarely — about a pair of eggs a day for the whole yard. Sell eggs at the market; more hens live at the food stall.':
+                 'Курочки несут редко — примерно пара яиц в день на весь двор. Яйца продавай на рынке, а ещё курочек — в лавке еды.'),
+    [{label:t('collectEggs'),primary:true,fn:()=>{
+        ensureYard();
+        if(S.yardEggs<1)return toast(t('noEggs'));
+        if(!canCarry(S.yardEggs*0.1))return toast(t('tooHeavy'));
+        const n=S.yardEggs;S.eggs+=n;S.yardEggs=0;S.lastEggAt=Date.now();
+        questProgress('eggs',n);toast(t('eggsCollected')+': '+n);
+        lootChat('🥚 '+n);save();refreshHud();}},
+     {label:t('close')}],'chicken-coop');
+}
+function npcTalk(npc){
+  if(npc==='healer')openShop('healer');
+  else if(npc==='smith')openShop('smith');
+  else if(npc==='armor')openShop('armor');
+  else if(npc==='food')openShop('food');
+  else if(npc==='dragon')openShop('dragon');
+  else if(npc==='guard')dialog(t('guard'),
+    LANG==='en'?'“Forest paths are yours to walk, rider. Watch for the exclamation mark over a beast — it flashes right before the bite. Step aside and it will snap at air. And keep your dragon fed, or it will sleep at home without you.”':
+                '«Тропы леса открыты тебе, всадник. Следи за восклицательным знаком над зверем — он вспыхивает прямо перед укусом. Отойди в сторону, и зверь щёлкнет пастью по воздуху. И держи дракона сытым, иначе он будет спать дома без тебя».',
+    null,'npc-guard');
+  else if(npc==='riderGirl')dialog(LANG==='en'?'Rider Mia':'Всадница Мия',
+    LANG==='en'?'“My dragon loves flowers from the deep woods. Yours will show its character soon enough — feed it well and watch what it does in battle.”':
+                '«Мой дракон обожает цветы из чащи. Твой скоро покажет характер — корми его хорошо и смотри, что он делает в бою».',
+    null,'npc-rider-girl');
+  else if(npc==='riderBoy')dialog(LANG==='en'?'Rider Tim':'Всадник Тим',
+    LANG==='en'?'“Rings drop from creatures sometimes, and the dragon shop sells them too. Three fingers, three rings. And sharpen that sword — +3 is worth it.”':
+                '«Кольца иногда выпадают с существ, а ещё их продают в лавке дракона. Три пальца — три кольца. И наточи меч: +3 того стоит».',
+    null,'npc-rider-boy');
+  else if(npc==='elder')dialog(t('elder'),
+    LANG==='en'?'“The mage in the crystal ball at your home gives quests, one after another — but only when you come to the ball yourself. Deeper forest and the dungeon hold better loot and rarer chests, and harder bites. Armor is sold piece by piece; rings — at the dragon shop.”':
+                '«Маг из волшебного шара у тебя дома даёт квесты один за другим — но только когда ты сам приходишь к шару. Глубже в лесу и в подземелье добыча лучше и сундуки реже, а укусы больнее. Броню продают по частям, кольца — в лавке дракона».',
+    null,'npc-elder');
+}
+
+/* ================= shops ================= */
+function shopRow(img,name,sub,price,btnLabel,fn,disabled){
+  return{img,name,sub,price,btnLabel,fn,disabled};
+}
+function renderShop(title,img,rows,note){
+  const body=rows.map((r,i)=>
+    '<div class="shopRow">'+(r.img?'<img src="assets/'+r.img+'.webp" alt="">':'<div style="width:46px"></div>')+
+    '<div class="grow"><b>'+esc(r.name)+'</b>'+(r.sub?'<div class="muted">'+esc(r.sub)+'</div>':'')+'</div>'+
+    (r.price!=null?'<span class="price">🪙 '+r.price+'</span>':'')+
+    '<button class="small" data-shop="'+i+'"'+(r.disabled?' disabled':'')+'>'+esc(r.btnLabel)+'</button></div>').join('');
+  dialog(title,note||'',[{label:t('close')}],img,body);
+  document.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>{
+    const r=rows[+b.dataset.shop];if(r&&r.fn)r.fn();
+  });
+}
+function pay(price){
+  if(S.coins<price){toast(t('notEnoughCoins'));return false;}
+  S.coins-=price;return true;
+}
+function swordRepairCost(){return S.swordDur>=100?0:Math.max(5,Math.ceil((100-S.swordDur)*0.8));}
+function armorRepairCost(){
+  let missing=0;
+  Object.values(S.equipped).forEach(id=>missing+=100-gearDur(id));
+  if(S.shield)missing+=100-S.shield.dur;
+  return missing<=0?0:Math.max(5,Math.ceil(missing*0.35));
+}
+const SHARPEN_COSTS=[120,220,360];
+let ringStock=null;
+function openShop(kind){
+  const rows=[];
+  if(kind==='healer'){
+    rows.push(shopRow('npc-healer',t('healMe'),'❤️ '+Math.round(S.hp)+' / '+maxHp(),15,t('buy'),()=>{
+      if(S.hp>=maxHp())return toast('❤️');if(!pay(15))return;
+      S.hp=maxHp();save();refreshHud();openShop('healer');}));
+    rows.push(shopRow('dragon-'+S.dragon.color,t('healMyDragon'),'❤️ '+Math.round(S.dragon.hp)+' / '+dragonMaxHp(),15,t('buy'),()=>{
+      if(S.dragon.hp>=dragonMaxHp())return toast('❤️');if(!pay(15))return;
+      S.dragon.hp=dragonMaxHp();save();refreshHud();openShop('healer');}));
+    rows.push(shopRow('health-jar',t('buyJar'),nm(STACK_ITEMS.healthJar.desc),35,t('buy'),()=>{
+      if(!canCarry(0.7))return toast(t('tooHeavy'));if(!pay(35))return;
+      S.healthJar++;toast(t('bought')+': 🫙');save();refreshHud();openShop('healer');}));
+    renderShop('💗 '+t('healer'),'npc-healer',rows,
+      LANG==='en'?'“Sit down, rider. Let me look at those bites.”':'«Садись, всадник. Покажи, где покусали».');
+  }
+  else if(kind==='smith'){
+    if(!S.swordOwned)rows.push(shopRow('item-sword',t('buySword'),
+      LANG==='en'?'Without it you only punch. Equip from the bag.':'Без него ты только кулаками. Надеть — из сумки.',90,t('buy'),()=>{
+        if(!pay(90))return;S.swordOwned=true;S.swordDur=100;
+        toast(t('bought')+': ⚔️');save();refreshHud();openShop('smith');}));
+    else{
+      rows.push(shopRow('item-sword',t('sharpenSword')+' ('+t('sharpening')+' +'+S.swordPlus+' → +'+Math.min(3,S.swordPlus+1)+')',
+        S.swordPlus>=3?t('swordMax'):(LANG==='en'?'Sharper sword, harder strikes. Max +3.':'Острее меч — сильнее удары. Максимум +3.'),
+        S.swordPlus>=3?null:SHARPEN_COSTS[S.swordPlus],t('buy'),()=>{
+          if(S.swordPlus>=3)return toast(t('swordMax'));
+          if(!pay(SHARPEN_COSTS[S.swordPlus]))return;
+          S.swordPlus++;toast('⚔️ '+t('sharpened')+' +'+S.swordPlus);
+          save();refreshHud();sendProfile();openShop('smith');},S.swordPlus>=3));
+      rows.push(shopRow('item-sword',t('repairSword'),t('durability')+': '+Math.round(S.swordDur)+'%',
+        swordRepairCost()||null,t('buy'),()=>{
+          const c=swordRepairCost();if(!c)return toast(t('swordFull'));
+          if(!pay(c))return;S.swordDur=100;toast('⚔️ '+t('repaired'));
+          save();refreshHud();openShop('smith');}));
+    }
+    [1,2,3].forEach(tier=>rows.push(shopRow('item-shield'+tier,nm(SHIELDS[tier].name),nm(SHIELDS[tier].bonus),
+      SHIELDS[tier].price,t('buy'),()=>{
+        if(!canCarry(2.4))return toast(t('tooHeavy'));if(!pay(SHIELDS[tier].price))return;
+        S.bagShields.push({tier,dur:100});toast(t('bought')+': 🛡️ '+nm(SHIELDS[tier].name));
+        save();refreshHud();openShop('smith');})));
+    renderShop('⚒️ '+t('smith'),'market-merchant-smith',rows,
+      LANG==='en'?'“Swords, shields, sharpening to +3 and repairs. A dull sword is a sad sword.”':
+                 '«Мечи, щиты, заточка до +3 и ремонт. Тупой меч — грустный меч».');
+  }
+  else if(kind==='armor'){
+    rows.push(shopRow('item-armor2',t('repairArmor'),'',armorRepairCost()||null,t('buy'),()=>{
+      const c=armorRepairCost();if(!c)return toast(t('armorFull'));
+      if(!pay(c))return;
+      Object.values(S.equipped).forEach(id=>S.gearDur[id]=100);
+      if(S.shield)S.shield.dur=100;
+      toast('🛡️ '+t('repaired'));save();refreshHud();openShop('armor');}));
+    GEAR_CATALOG.forEach(g=>{
+      const owned=S.gearOwned[g.id];
+      rows.push(shopRow('item-'+g.id,nm(g.name),
+        nm(SLOT_NAMES[g.slot])+' · '+t('level')+' '+g.level+' · '+g.weight+' '+t('kg')+
+        (owned?' · ✓':''),
+        owned?null:g.price,owned?'✓':t('buy'),()=>{
+          if(owned)return;
+          if(!canCarry(g.weight))return toast(t('tooHeavy'));
+          if(!pay(g.price))return;
+          S.gearOwned[g.id]=true;S.gearDur[g.id]=100;
+          toast(t('bought')+': '+nm(g.name));save();refreshHud();openShop('armor');
+        },owned));
+    });
+    renderShop('🛡️ '+t('armorShop'),'market-merchant-armor',rows,
+      LANG==='en'?'“Armor piece by piece, by levels. Worn gear lives in your rider window.”':
+                 '«Броня по частям и по уровням. Надетое живёт в окошке всадника».');
+  }
+  else if(kind==='food'){
+    rows.push(shopRow('item-meat',nm(STACK_ITEMS.meat.name),nm(STACK_ITEMS.meat.desc),14,t('buy'),()=>{
+      if(!canCarry(2.5))return toast(t('tooHeavy'));if(!pay(14))return;
+      S.meat++;toast(t('bought')+': 🍖');save();refreshHud();openShop('food');}));
+    rows.push(shopRow('item-apple',nm(STACK_ITEMS.apple.name),nm(STACK_ITEMS.apple.desc),5,t('buy'),()=>{
+      if(!pay(5))return;S.apple++;toast(t('bought')+': 🍎');save();refreshHud();openShop('food');}));
+    rows.push(shopRow('chicken-white',t('chickenBuy'),
+      t('chickensWord')+': '+S.chickens+' / '+CHICKENS_MAX,45,t('buy'),()=>{
+        ensureYard();
+        if(S.chickens>=CHICKENS_MAX)return toast(t('yardFull'));
+        if(!pay(45))return;S.chickens++;
+        toast(t('bought')+': 🐔');save();refreshHud();openShop('food');}));
+    [['eggs',6],['herb',4],['mushroom',5],['flower',6],['meat',7]].forEach(([k,price])=>{
+      if(S[k]>0)rows.push(shopRow(STACK_ITEMS[k].img,t('sellStuff')+': '+nm(STACK_ITEMS[k].name)+' ×'+S[k],
+        '',price,t('sellFor')+' '+price,()=>{
+          S[k]--;S.coins+=price;toast(t('sold')+' 🪙 '+price);
+          save();refreshHud();openShop('food');}));
+    });
+    renderShop('🍖 '+t('foodShop'),'market-merchant-food',rows,
+      LANG==='en'?'“Meat for your dragon, apples for you, hens for the yard. I buy eggs and forest finds.”':
+                 '«Мясо дракону, яблоки тебе, курочки во двор. Яйца и лесные находки покупаю».');
+  }
+  else if(kind==='dragon'){
+    if(!ringStock)ringStock=Object.keys(RINGS).map(kind2=>({kind:kind2,tier:ri(1,3)}));
+    ringStock.forEach((r,i)=>rows.push(shopRow('item-ring-'+r.kind,
+      nm(RINGS[r.kind].name)+' ('+nm(RING_QUALITY[r.tier])+')',nm(RINGS[r.kind].bonus),
+      RING_PRICES[r.tier],t('buy'),()=>{
+        if(!pay(RING_PRICES[r.tier]))return;
+        S.bagRings.push({kind:r.kind,tier:r.tier});ringStock.splice(i,1);
+        toast(t('bought')+': 💍 '+nm(RINGS[r.kind].name));
+        save();refreshHud();openShop('dragon');})));
+    if(!S.dragonGearOwned.breastplate)rows.push(shopRow('item-dragon-breastplate',
+      LANG==='en'?'Dragon breastplate':'Нагрудник дракона',
+      LANG==='en'?'Your dragon strikes with more confidence.':'Дракон бьёт увереннее.',260,t('buy'),()=>{
+        if(!pay(260))return;S.dragonGearOwned.breastplate=true;S.dragonGear.breastplate=true;
+        toast(t('bought')+': 🐉');save();refreshHud();openShop('dragon');}));
+    if(!S.dragonGearOwned.saddle)rows.push(shopRow('item-saddle',
+      LANG==='en'?'Dragon saddle':'Седло дракона',
+      LANG==='en'?'The road beside your dragon feels lighter.':'Дорога рядом с драконом легче.',220,t('buy'),()=>{
+        if(!pay(220))return;S.dragonGearOwned.saddle=true;S.dragonGear.saddle=true;
+        toast(t('bought')+': 🐉');save();refreshHud();openShop('dragon');}));
+    [['crystal',18],['flower',6]].forEach(([k,price])=>{
+      if(S[k]>0)rows.push(shopRow(STACK_ITEMS[k].img,t('sellStuff')+': '+nm(STACK_ITEMS[k].name)+' ×'+S[k],
+        '',price,t('sellFor')+' '+price,()=>{
+          S[k]--;S.coins+=price;toast(t('sold')+' 🪙 '+price);
+          save();refreshHud();openShop('dragon');}));
+    });
+    renderShop('🐉 '+t('dragonShop'),'market-merchant-dragon',rows,
+      LANG==='en'?'“Rings for three fingers, gear for your dragon. Crystals and flowers — I buy those.”':
+                 '«Кольца на три пальца, снаряжение для дракона. Кристаллы и цветы покупаю».');
+  }
+}
+
+/* ================= bag (Ultima Online style) ================= */
+function bagItems(){
+  const items=[];
+  Object.keys(STACK_ITEMS).forEach(k=>{
+    if(S[k]>0)items.push({key:'stack:'+k,kind:'stack',id:k,img:STACK_ITEMS[k].img,
+      name:nm(STACK_ITEMS[k].name),count:S[k],w:STACK_ITEMS[k].w,h:STACK_ITEMS[k].h,
+      weight:STACK_ITEMS[k].weight*S[k],desc:STACK_ITEMS[k].desc?nm(STACK_ITEMS[k].desc):''});
+  });
+  if(S.swordOwned&&!S.swordEquipped)items.push({key:'sword',kind:'sword',img:'item-sword',
+    name:t('buySword')+' +'+S.swordPlus,w:56,h:86,weight:1.8,
+    desc:t('durability')+': '+Math.round(S.swordDur)+'%'});
+  Object.keys(S.gearOwned).forEach(id=>{
+    const g=GEAR_BY_ID[id];
+    if(g&&S.gearOwned[id]&&!Object.values(S.equipped).includes(id))
+      items.push({key:'gear:'+id,kind:'gear',id,img:'item-'+id,name:nm(g.name),
+        w:g.slot==='armor'?84:64,h:g.slot==='armor'?84:64,weight:g.weight,
+        desc:nm(SLOT_NAMES[g.slot])+' · '+t('level')+' '+g.level+' · '+t('durability')+' '+Math.round(gearDur(id))+'%'});
+  });
+  S.bagShields.forEach((sh,i)=>items.push({key:'shield:'+i+':'+sh.tier,kind:'shield',idx:i,
+    img:'item-shield'+sh.tier,name:nm(SHIELDS[sh.tier].name),w:72,h:84,weight:2.4,
+    desc:nm(SHIELDS[sh.tier].bonus)+' · '+t('durability')+' '+Math.round(sh.dur)+'%'}));
+  S.bagRings.forEach((r,i)=>items.push({key:'ring:'+i+':'+r.kind+r.tier,kind:'ring',idx:i,
+    img:'item-ring-'+r.kind,name:nm(RINGS[r.kind].name)+' ('+nm(RING_QUALITY[r.tier])+')',
+    w:36,h:36,weight:0.05,desc:nm(RINGS[r.kind].bonus)}));
+  if(S.dragonGearOwned.breastplate&&!S.dragonGear.breastplate)
+    items.push({key:'dgear:breastplate',kind:'dgear',id:'breastplate',img:'item-dragon-breastplate',
+      name:LANG==='en'?'Dragon breastplate':'Нагрудник дракона',w:92,h:80,weight:3.2,desc:''});
+  if(S.dragonGearOwned.saddle&&!S.dragonGear.saddle)
+    items.push({key:'dgear:saddle',kind:'dgear',id:'saddle',img:'item-saddle',
+      name:LANG==='en'?'Dragon saddle':'Седло дракона',w:92,h:76,weight:4.5,desc:''});
+  return items;
+}
+let bagSelected=null;
+function renderBag(){
+  $('bagTitle').textContent=t('bag');
+  $('bagSort').textContent=t('sort');
+  $('bagHint').textContent=t('bagHint');
+  const area=$('bagArea');area.innerHTML='';
+  const items=bagItems(),AW=area.clientWidth||640,AH=area.clientHeight||380;
+  if(!items.length){
+    const d=document.createElement('div');d.className='muted';
+    d.style.cssText='color:#ffe9c9;text-align:center;padding-top:150px;font-size:15px';
+    d.textContent=t('bagEmpty');area.appendChild(d);
+  }
+  items.forEach((it,i)=>{
+    if(!S.bagPos[it.key]){
+      // first appearance: drop it somewhere sensible in the bag
+      S.bagPos[it.key]={x:14+(i*67)%Math.max(80,AW-it.w-28),y:14+Math.floor(i*67/Math.max(80,AW-90))*78%(AH-it.h-20)};
+    }
+    const pos=S.bagPos[it.key];
+    pos.x=clamp(pos.x,2,Math.max(2,AW-it.w-2));pos.y=clamp(pos.y,2,Math.max(2,AH-it.h-2));
+    const el=document.createElement('div');
+    el.className='bagItem'+(bagSelected===it.key?' sel':'');
+    el.style.cssText='left:'+pos.x+'px;top:'+pos.y+'px;width:'+it.w+'px;height:'+it.h+'px';
+    el.innerHTML='<img src="assets/'+it.img+'.webp" alt="">'+
+      (it.count>1?'<span class="cnt">×'+it.count+'</span>':'');
+    el.title=it.name;
+    el.addEventListener('pointerdown',ev=>{
+      ev.preventDefault();el.setPointerCapture(ev.pointerId);
+      const sx=ev.clientX-pos.x,sy=ev.clientY-pos.y;let moved=false;
+      const mv=e2=>{const nx=clamp(e2.clientX-sx,2,AW-it.w-2),ny=clamp(e2.clientY-sy,2,AH-it.h-2);
+        if(Math.abs(nx-pos.x)+Math.abs(ny-pos.y)>4)moved=true;
+        pos.x=nx;pos.y=ny;el.style.left=nx+'px';el.style.top=ny+'px';};
+      const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);
+        save();if(!moved){bagSelected=it.key;renderBag();showBagDetail(it);}};
+      el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);
+    });
+    area.appendChild(el);
+  });
+  const w=bagWeight();
+  $('bagWeight').textContent='⚖️ '+t('bagWeight')+': '+w.toFixed(1)+' / '+BAG_LIMIT+' '+t('kg');
+  $('bagWeight').style.color=w>BAG_LIMIT?'#c23b5e':'';
+  if(!items.some(i=>i.key===bagSelected)){$('bagDetail').style.display='none';bagSelected=null;}
+}
+function showBagDetail(it){
+  const box=$('bagDetail');box.style.display='block';
+  const btns=[];
+  const act=(label,fn)=>btns.push({label,fn});
+  if(it.kind==='stack'&&it.id==='meat')act('🍖 '+t('feedDragon'),()=>{
+    if(feedDragonFrom('bag')){renderBag();showBagDetail(bagItems().find(x=>x.key===it.key)||it);}});
+  if(it.kind==='stack'&&it.id==='apple')act('🍎 '+t('eat'),()=>{
+    if(S.apple<1)return;S.apple--;S.hp=clamp(S.hp+maxHp()*0.18,0,maxHp());
+    toast('🍎 ❤️');save();refreshHud();renderBag();});
+  if(it.kind==='stack'&&it.id==='healthJar')act('🫙 '+t('useItem'),()=>{
+    closeOverlay('bagOverlay');
+    dialog('🫙 '+nm(STACK_ITEMS.healthJar.name),t('healWho'),
+      [{label:t('healSelf'),primary:true,fn:()=>{if(S.healthJar>0){S.healthJar--;S.hp=maxHp();save();refreshHud();}}},
+       {label:t('healDragon'),fn:()=>{if(S.healthJar>0){S.healthJar--;S.dragon.hp=dragonMaxHp();save();refreshHud();}}},
+       {label:t('notNow')}],'health-jar');});
+  if(it.kind==='sword')act('⚔️ '+t('equip'),()=>{
+    S.swordEquipped=true;questProgress('sword',1);toast(t('equipped'));
+    save();refreshHud();sendProfile();renderBag();});
+  if(it.kind==='gear')act('🛡️ '+t('equip'),()=>{
+    const g=GEAR_BY_ID[it.id];
+    if(S.level<g.level)return toast(t('needLevel')+' '+g.level);
+    S.equipped[g.slot]=g.id;questProgress('armor',1);toast(t('equipped'));
+    save();refreshHud();sendProfile();renderBag();});
+  if(it.kind==='shield')act('🛡️ '+t('equip'),()=>{
+    const sh=S.bagShields.splice(it.idx,1)[0];
+    if(S.shield)S.bagShields.push(S.shield);
+    S.shield=sh;toast(t('equipped'));save();refreshHud();sendProfile();renderBag();});
+  if(it.kind==='ring')act('💍 '+t('equip'),()=>{
+    const free=S.rings.indexOf(null);
+    if(free<0)return toast('💍💍💍');
+    S.rings[free]=S.bagRings.splice(it.idx,1)[0];
+    toast(t('equipped'));save();refreshHud();sendProfile();renderBag();});
+  if(it.kind==='dgear')act('🐉 '+t('equip'),()=>{
+    S.dragonGear[it.id]=true;toast(t('equipped'));save();refreshHud();renderBag();});
+  if(it.kind==='stack')act('🗑️ '+t('drop'),()=>{
+    S[it.id]=Math.max(0,S[it.id]-1);save();refreshHud();renderBag();});
+  box.innerHTML='<b>'+esc(it.name)+'</b>'+(it.count?' ×'+it.count:'')+
+    ' <span class="muted">· '+it.weight.toFixed(1)+' '+t('kg')+'</span>'+
+    (it.desc?'<div class="muted">'+esc(it.desc)+'</div>':'')+
+    '<div class="dlgBtns">'+btns.map((b,i)=>'<button class="small" data-bagact="'+i+'">'+esc(b.label)+'</button>').join('')+'</div>';
+  box.querySelectorAll('[data-bagact]').forEach(b=>b.onclick=()=>btns[+b.dataset.bagact].fn());
+}
+$('bagSort').onclick=()=>{
+  const area=$('bagArea'),AW=area.clientWidth||640;
+  const items=bagItems().sort((a,b)=>(b.w*b.h)-(a.w*a.h));
+  let x=12,y=12,rowH=0;
+  items.forEach(it=>{
+    if(x+it.w>AW-10){x=12;y+=rowH+10;rowH=0;}
+    S.bagPos[it.key]={x,y};x+=it.w+12;rowH=Math.max(rowH,it.h);
+  });
+  save();renderBag();
+};
+function openBag(){openOverlay('bagOverlay');requestAnimationFrame(renderBag);}
+
+/* ================= character & online pages ================= */
+function slotHtml(img,label,sub,dur,click){
+  return '<div class="slot"'+(click?' data-slot="'+click+'"':'')+'>'+
+    (img?'<img src="assets/'+img+'.webp" alt="">':'<div style="height:44px;font-size:26px;line-height:44px">·</div>')+
+    '<div class="sl">'+esc(label)+'</div>'+(sub?'<div class="sl">'+esc(sub)+'</div>':'')+
+    (dur!=null?'<div class="dur"><i style="width:'+clamp(dur,0,100)+'%"></i></div>':'')+'</div>';
+}
+function renderChar(){
+  $('charTitle').textContent=t('char');
+  const d=S.dragon,dr=dragonById(d.color);
+  const talents=Object.keys(d.talents).sort((a,b)=>d.talents[b]-d.talents[a]).slice(0,2)
+    .map(k=>'• '+nm(TALENT_WORDS[k])).join('<br>');
+  let slots='';
+  slots+=slotHtml(S.swordEquipped?'item-sword':null,
+    LANG==='en'?'Weapon':'Оружие',
+    S.swordEquipped?('+'+S.swordPlus):t('emptySlot'),
+    S.swordEquipped?S.swordDur:null,S.swordEquipped?'sword':null);
+  slots+=slotHtml(S.shield?'item-shield'+S.shield.tier:null,
+    LANG==='en'?'Shield':'Щит',
+    S.shield?nm(SHIELDS[S.shield.tier].name):t('emptySlot'),
+    S.shield?S.shield.dur:null,S.shield?'shield':null);
+  Object.keys(SLOT_NAMES).forEach(slot=>{
+    const id=S.equipped[slot],g=id?GEAR_BY_ID[id]:null;
+    slots+=slotHtml(g?'item-'+id:null,nm(SLOT_NAMES[slot]),
+      g?nm(g.name):t('emptySlot'),g?gearDur(id):null,g?'gear:'+slot:null);
+  });
+  let rings='';
+  S.rings.forEach((r,i)=>{
+    rings+=slotHtml(r?'item-ring-'+r.kind:null,
+      r?nm(RINGS[r.kind].name):t('emptySlot'),
+      r?nm(RING_QUALITY[r.tier]):'',null,r?'ring:'+i:null);
+  });
+  $('charBody').innerHTML=
+    '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'+
+    '<img src="assets/rider-'+S.app.gender+'-'+S.app.hair+'.webp" style="width:96px;height:128px;object-fit:contain" alt="">'+
+    '<div><b style="font-size:19px">'+esc(S.nick)+'</b><div class="muted">'+t('level')+' '+S.level+
+    ' · ❤️ '+Math.round(S.hp)+' / '+maxHp()+' · 🪙 '+S.coins+'</div>'+
+    '<div class="muted">⚖️ '+bagWeight().toFixed(1)+' / '+BAG_LIMIT+' '+t('kg')+'</div></div>'+
+    '<img src="assets/dragon-'+d.color+'.webp" style="width:130px;height:104px;object-fit:contain" alt="">'+
+    '<div><b>'+nm(dr.name)+' '+t('dragon').toLowerCase()+'</b><div class="muted">'+t('level')+' '+d.level+
+    ' · ❤️ '+Math.round(d.hp)+' / '+dragonMaxHp()+' · 🍖 '+Math.round(d.fullness)+'%</div>'+
+    '<div class="muted">'+nm(dr.story)+'</div></div></div>'+
+    '<h3>'+t('talentsWord')+'</h3><div class="muted">'+talents+'</div>'+
+    '<h3>'+t('worn')+'</h3><div class="slotGrid">'+slots+'</div>'+
+    '<h3>'+t('rings')+'</h3><div class="slotGrid">'+rings+'</div>'+
+    '<p class="muted">'+(LANG==='en'?'Tap a worn item to take it off into the bag.':'Нажми на надетую вещь, чтобы снять её в сумку.')+'</p>'+
+    '<button class="small" id="resetBtn">🗑️ '+t('reset')+'</button>';
+  $('charBody').querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.slot;
+    if(k==='sword')S.swordEquipped=false;
+    else if(k==='shield'){S.bagShields.push(S.shield);S.shield=null;}
+    else if(k.startsWith('gear:'))delete S.equipped[k.slice(5)];
+    else if(k.startsWith('ring:')){const i=+k.slice(5);S.bagRings.push(S.rings[i]);S.rings[i]=null;}
+    toast(t('unequipped'));save();refreshHud();sendProfile();renderChar();
+  });
+  $('resetBtn').onclick=()=>{if(confirm(t('resetAsk'))){
+    localStorage.removeItem(SAVE_KEY);location.reload();}};
+}
+function renderOnline(){
+  $('onlineTitle').textContent=t('ridersOnline');
+  const list=presence.length?presence:(S?[{nick:S.nick,level:S.level,loc:zone,app:S.app,
+    dragon:S.dragon.color,dragonLevel:S.dragon.level,gear:S.equipped,sword:S.swordEquipped,
+    swordPlus:S.swordPlus,shield:S.shield?S.shield.tier:0,rings:S.rings}]:[]);
+  $('onlineBody').innerHTML='<p class="muted">'+t('onlineSub')+'</p>'+
+    (list.length?list.map((p,i)=>
+      '<div class="onlineRow" data-online="'+i+'">'+
+      '<img src="assets/rider-'+p.app.gender+'-'+p.app.hair+'.webp" alt="">'+
+      '<div style="flex:1"><b>'+esc(p.nick)+'</b> <span class="muted">'+t('level')+' '+p.level+
+      ' · '+esc(t(p.loc)||p.loc)+'</span></div>'+
+      '<img class="d" src="assets/dragon-'+p.dragon+'.webp" alt="">'+
+      '<span class="muted">'+t('dragon')+' '+p.dragonLevel+'</span></div>').join('')
+    :'<p class="muted">'+t('nobodyOnline')+'</p>');
+  $('onlineBody').querySelectorAll('[data-online]').forEach(el=>el.onclick=()=>{
+    renderProfile(list[+el.dataset.online]);
+  });
+}
+function renderProfile(p){
+  if(!p)return;
+  $('onlineTitle').textContent='🧑 '+p.nick;
+  let slots='';
+  slots+=slotHtml(p.sword?'item-sword':null,LANG==='en'?'Weapon':'Оружие',
+    p.sword?('+'+(p.swordPlus||0)):t('emptySlot'),null,null);
+  slots+=slotHtml(p.shield?'item-shield'+p.shield:null,LANG==='en'?'Shield':'Щит',
+    p.shield?nm(SHIELDS[p.shield].name):t('emptySlot'),null,null);
+  Object.keys(SLOT_NAMES).forEach(slot=>{
+    const id=p.gear&&p.gear[slot],g=id?GEAR_BY_ID[id]:null;
+    slots+=slotHtml(g?'item-'+id:null,nm(SLOT_NAMES[slot]),g?nm(g.name):t('emptySlot'),null,null);
+  });
+  let rings='';
+  (p.rings||[null,null,null]).forEach(r=>{
+    rings+=slotHtml(r?'item-ring-'+r.kind:null,r?nm(RINGS[r.kind].name):t('emptySlot'),
+      r?nm(RING_QUALITY[r.tier]):'',null,null);
+  });
+  $('onlineBody').innerHTML=
+    '<button class="small" id="backOnline">↩ '+t('ridersOnline')+'</button>'+
+    '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:10px">'+
+    '<img src="assets/rider-'+p.app.gender+'-'+p.app.hair+'.webp" style="width:96px;height:128px;object-fit:contain" alt="">'+
+    '<div><b style="font-size:19px">'+esc(p.nick)+'</b><div class="muted">'+t('level')+' '+p.level+
+    ' · '+esc(t(p.loc)||p.loc)+'</div></div>'+
+    '<img src="assets/dragon-'+p.dragon+'.webp" style="width:130px;height:104px;object-fit:contain" alt="">'+
+    '<div><b>'+nm(dragonById(p.dragon).name)+' '+t('dragon').toLowerCase()+'</b>'+
+    '<div class="muted">'+t('level')+' '+p.dragonLevel+'</div></div></div>'+
+    '<h3>'+t('worn')+'</h3><div class="slotGrid">'+slots+'</div>'+
+    '<h3>'+t('rings')+'</h3><div class="slotGrid">'+rings+'</div>';
+  $('backOnline').onclick=renderOnline;
+}
+
+/* ================= HUD ================= */
+function refreshHud(){
+  if(!S)return;
+  $('hudName').innerHTML='<span id="connDot" class="'+(wsOnline?'on':'')+'"></span>'+esc(S.nick);
+  $('hudLevel').textContent=t('level')+' '+S.level+' · ❤️ '+Math.ceil(S.hp)+' / '+maxHp()+
+    (wsOnline?'':' · '+t('offline'));
+  $('hpFill').style.width=clamp(S.hp/maxHp()*100,0,100)+'%';
+  $('xpFill').style.width=clamp(S.xp/xpNeed(S.level)*100,0,100)+'%';
+  $('coins').textContent='🪙 '+S.coins;
+  $('hudPortrait').src='assets/rider-'+S.app.gender+'-'+S.app.hair+'.webp';
+  $('hudDragon').src='assets/dragon-'+S.dragon.color+'.webp';
+  $('dragonLabel').textContent=nm(dragonById(S.dragon.color).name)+' · '+t('level')+' '+S.dragon.level;
+  $('dragonState').textContent=S.dragon.fullness<25?t('sleeping'):
+    S.dragon.accompany?t('withYou'):t('atHome');
+  $('dhpFill').style.width=clamp(S.dragon.hp/dragonMaxHp()*100,0,100)+'%';
+  $('fullFill').style.width=clamp(S.dragon.fullness,0,100)+'%';
+  const q=QUESTS[S.quest],qt=$('questTracker');
+  if(q&&(S.questState==='active'||S.questState==='ready')){
+    qt.style.display='block';
+    qt.innerHTML='🔮 <b>'+esc(nm(q.title))+'</b><br>'+
+      (S.questState==='ready'?esc(t('questDone')):S.questCount+' / '+q.need);
+  }else qt.style.display='none';
+}
+
+/* ================= input ================= */
+addEventListener('keydown',e=>{
+  const typing=document.activeElement===$('chatInput')||document.activeElement===$('edNick');
+  if(e.key==='Enter'&&started&&!typing){e.preventDefault();$('chatInput').focus();return;}
+  if(typing)return;
+  keys[e.key.toLowerCase()]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
+  if(!started)return;
+  const k=e.key.toLowerCase();
+  if(k===' '||k==='f'||k==='а')attack();
+  else if(k==='e'||k==='у')interact();
+  else if(k==='b'||k==='и'){if($('bagOverlay').classList.contains('open'))closeOverlay('bagOverlay');else openBag();}
+  else if(k==='c'||k==='с'){openOverlay('charOverlay');renderChar();}
+  else if(k==='o'||k==='щ'){openOverlay('onlineOverlay');renderOnline();}
+  else if(k==='escape')document.querySelectorAll('.overlay.open').forEach(o=>{
+    if(o.id!=='editorOverlay')o.classList.remove('open');});
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+function screenToWorld(sx,sy){return{x:sx+cam.x,y:sy+cam.y};}
+canvas.addEventListener('pointerdown',e=>{
+  if(!started||anyOverlayOpen()||P.dead)return;
+  const w=screenToWorld(e.clientX,e.clientY);
+  // other rider -> profile page
+  const other=others.find(o=>Math.hypot(o.x-w.x,o.y-50-w.y)<58);
+  if(other){openOverlay('onlineOverlay');renderProfile(other);return;}
+  // creature -> walk up and strike (or strike now if close)
+  const mob=mobs.find(m=>Math.hypot(m.x-w.x,m.y-MOBS[m.type].h/2-w.y)<88);
+  if(mob){
+    if(dist(P,mob)<135)attack();
+    else{moveTarget={x:mob.x,y:mob.y};pendingAction={kind:'attackMob',id:mob.id};}
+    return;
+  }
+  // resource -> gather ONLY by clicking it: walk there, then gather
+  const res=resources.find(r=>Math.hypot(r.x-w.x,r.y-24-w.y)<52);
+  if(res){moveTarget={x:res.x,y:res.y+16};pendingAction={kind:'gather',id:res.id};return;}
+  const chest=chests.find(c=>Math.hypot(c.x-w.x,c.y-34-w.y)<64);
+  if(chest){moveTarget={x:chest.x,y:chest.y+40};pendingAction={kind:'chest',id:chest.id};return;}
+  const obj=objects.filter(o=>o.kind!=='exit')
+    .find(o=>Math.hypot(o.x-w.x,o.y-(o.h||60)/2-w.y)<Math.max(56,(o.h||60)*0.55));
+  if(obj){
+    if(dist(P,obj)<165)doInteract(obj);
+    else{moveTarget={x:obj.x,y:obj.y+30};pendingAction={kind:'object',obj};}
+    return;
+  }
+  moveTarget={x:clamp(w.x,40,ZONES[zone].w-40),y:clamp(w.y,60,ZONES[zone].h-30)};
+  pendingAction=null;gathering=null;
+});
+/* touch joystick */
+(function(){
+  const joy=$('joy'),knob=$('joyKnob');let active=null;
+  joy.addEventListener('pointerdown',e=>{active=e.pointerId;joy.setPointerCapture(active);move(e);});
+  joy.addEventListener('pointermove',e=>{if(e.pointerId===active)move(e);});
+  const end=e=>{if(e.pointerId===active){active=null;joyVec=null;
+    knob.style.transform='translate(-50%,-50%)';}};
+  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+  function move(e){
+    const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);
+    const d=Math.hypot(dx,dy);if(d>1){dx/=d;dy/=d;}
+    joyVec={x:dx,y:dy};
+    knob.style.transform='translate(calc(-50% + '+(dx*32)+'px),calc(-50% + '+(dy*32)+'px))';
+  }
+})();
+$('btnAtk').addEventListener('pointerdown',e=>{e.preventDefault();attack();});
+$('btnUse').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
+$('btnBag').onclick=openBag;
+$('btnChar').onclick=()=>{openOverlay('charOverlay');renderChar();};
+$('btnOnline').onclick=()=>{openOverlay('onlineOverlay');renderOnline();};
+$('btnHelp').onclick=()=>dialog(t('help'),t('helpText'),null,'mage');
+$('btnLang').onclick=()=>{localStorage.setItem(LANG_KEY,LANG==='en'?'ru':'en');location.reload();};
+function sendChat(){
+  const inp=$('chatInput'),text=inp.value.trim();if(!text)return;
+  inp.value='';inp.blur();
+  if(wsOnline)wsSend({t:'chat',text});
+  else chatLine(chatHtml({nick:S.nick,text,loc:zone})+' <span class="sys">('+t('offline')+')</span>');
+}
+$('chatSend').onclick=sendChat;
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();e.stopPropagation();});
+$('edNick').addEventListener('keydown',e=>e.stopPropagation());
+
+/* ================= update ================= */
+function collide(nx,ny){
+  const Z=ZONES[zone];
+  nx=clamp(nx,36,Z.w-36);ny=clamp(ny,70,Z.h-26);
+  if(zone==='dungeon'&&inWall(nx,ny,24))return null;
+  for(const o of objects){
+    if(o.kind==='exit'||o.kind==='bed')continue;
+    const r=(o.r||40)*0.72,d=Math.hypot(nx-o.x,ny-o.y);
+    if(d<r&&d>0.01){nx=o.x+(nx-o.x)/d*r;ny=o.y+(ny-o.y)/d*r;}
+  }
+  return{x:nx,y:ny};
+}
+let saveTimer=0,fullTimer=0;
+function update(dt){
+  if(!started||P.dead)return;
+  P.atkCd=Math.max(0,P.atkCd-dt);P.slash=Math.max(0,P.slash-dt);P.hurt=Math.max(0,P.hurt-dt);
+  exitCooldown=Math.max(0,exitCooldown-dt);
+  /* movement: WASD / arrows / joystick / click-to-walk */
+  let vx=0,vy=0;
+  if(!anyOverlayOpen()){
+    if(keys['a']||keys['arrowleft']||keys['ф'])vx-=1;
+    if(keys['d']||keys['arrowright']||keys['в'])vx+=1;
+    if(keys['w']||keys['arrowup']||keys['ц'])vy-=1;
+    if(keys['s']||keys['arrowdown']||keys['ы'])vy+=1;
+    if(joyVec&&(Math.abs(joyVec.x)>0.16||Math.abs(joyVec.y)>0.16)){vx=joyVec.x;vy=joyVec.y;}
+  }
+  if(vx||vy){moveTarget=null;pendingAction=null;gathering=null;}
+  else if(moveTarget){
+    const dx=moveTarget.x-P.x,dy=moveTarget.y-P.y,d=Math.hypot(dx,dy);
+    if(d<12){moveTarget=null;arrive();}
+    else{vx=dx/d;vy=dy/d;}
+  }
+  const dlen=Math.hypot(vx,vy);
+  P.moving=dlen>0.05;
+  if(P.moving){
+    vx/=Math.max(1,dlen);vy/=Math.max(1,dlen);
+    let speed=218*(1+ringBonus('wind')*0.035);
+    if(S.dragon.accompany)speed*=1+S.dragon.talents.travel*0.16+(S.dragonGear.saddle?0.06:0);
+    if(bagWeight()>BAG_LIMIT)speed*=0.72;
+    const step=speed*dt;
+    let np=collide(P.x+vx*step,P.y);
+    if(np)P.x=np.x;
+    np=collide(P.x,P.y+vy*step);
+    if(np)P.y=np.y;
+    if(Math.abs(vx)>0.1)P.face=vx<0?-1:1;
+    P.walkPhase+=dt*9;
+    S.x=P.x;S.y=P.y;
+  }
+  /* exits: walk through the gate / along the path */
+  if(exitCooldown<=0){
+    for(const e of EXITS[zone]||[]){
+      if(Math.hypot(P.x-e.x,P.y-e.y)<62){travel(e);return;}
+    }
+  }
+  /* gathering timer (started only by clicking the resource) */
+  if(gathering){
+    if(dist(P,gathering.res)>120)gathering=null;
+    else if(now()>=gathering.until)finishGather();
+  }
+  /* interact hint */
+  const near=nearestObject(155),hint=$('interactHint');
+  if(near&&!anyOverlayOpen()){
+    hint.style.display='block';
+    hint.textContent=t('interact')+nm(near.label)+
+      (near.kind==='ball'&&S.questState==='ready'?' 🔮✨':'');
+  }else hint.style.display='none';
+  updateDragon(dt);
+  if(!wsOnline)updateLocalMobs(dt);
+  updateChickens(dt);
+  /* slow needs & regeneration */
+  fullTimer+=dt;
+  if(fullTimer>1){
+    fullTimer=0;
+    const d=S.dragon;
+    d.fullness=clamp(d.fullness-(d.accompany?0.055:0.02)*(1-ringBonus('heart')*0.12),0,100);
+    if(d.accompany&&d.fullness<12){
+      d.accompany=false;sysChat(t('dragonHungryHome'),'bad');toast(t('dragonHungryHome'));
+      sendProfile();
+    }
+    if(now()-lastCombat>6){
+      const regen=0.55+ringBonus('leaf')*0.35+(d.accompany?d.talents.heal*0.7:0);
+      S.hp=clamp(S.hp+regen,0,maxHp());
+      d.hp=clamp(d.hp+0.8,0,dragonMaxHp());
+    }
+    ensureYard();refreshHud();
+  }
+  saveTimer+=dt;if(saveTimer>6){saveTimer=0;save();}
+  /* camera follows */
+  const Z=ZONES[zone];
+  const tx=Z.w<=W?(Z.w-W)/2:clamp(P.x-W/2,0,Z.w-W);
+  const ty=Z.h<=H?(Z.h-H)/2:clamp(P.y-H/2,0,Z.h-H);
+  cam.x+=(tx-cam.x)*Math.min(1,dt*6);
+  cam.y+=(ty-cam.y)*Math.min(1,dt*6);
+  cam.shake=Math.max(0,cam.shake-dt*26);
+}
+function arrive(){
+  if(!pendingAction)return;
+  const a=pendingAction;pendingAction=null;
+  if(a.kind==='object')doInteract(a.obj);
+  else if(a.kind==='gather'){
+    const res=resources.find(r=>r.id===a.id);
+    if(res&&dist(P,res)<130)startGather(res);
+  }
+  else if(a.kind==='chest'){
+    const chest=chests.find(c=>c.id===a.id);
+    if(!chest)return;
+    if(chest.opened)return toast(t('chestAlready'));
+    if(wsOnline)wsSend({t:'chest',id:chest.id});
+    else{
+      chest.opened=true;
+      if(Math.random()<0.12)receiveChest({empty:true});
+      else receiveChest({coins:60+ri(0,70),meat:Math.random()<0.6?2:0,
+        crystals:1+(Math.random()<0.5?1:0),loot:localRollLoot('boneKnight',4)});
+    }
+  }
+  else if(a.kind==='attackMob'){
+    const mob=mobs.find(m=>m.id===a.id);
+    if(mob){moveTarget=null;attack();}
+  }
+}
+function updateDragon(dt){
+  const d=S.dragon;
+  DR.cd=Math.max(0,DR.cd-dt);DR.fire=Math.max(0,DR.fire-dt);DR.act=Math.max(0,DR.act-dt);
+  if(!d.accompany){
+    if(zone==='home'){DR.x=1040;DR.y=820;DR.face=-1;}
+    return;
+  }
+  /* the dragon acts on its own: nearest creature, else trot beside you */
+  let prey=null,bd=340;
+  mobs.forEach(m=>{const dd=dist(DR,m);if(dd<bd&&dist(P,m)<460){bd=dd;prey=m;}});
+  let tx,ty,speed=255;
+  if(prey){
+    tx=prey.x-(prey.x<P.x?-56:56);ty=prey.y+8;
+    if(dist(DR,prey)<118&&DR.cd<=0){
+      DR.cd=1.55;DR.fire=0.4;DR.act=0.4;DR.face=prey.x<DR.x?-1:1;
+      const dmg=Math.round((9+3.2*d.level)*(1+d.talents.damage*0.55)*
+        (S.dragonGear.breastplate?1.18:1)*rnd(0.85,1.2));
+      hitMob(prey,dmg,true);
+      effects.push({kind:'fire',x:prey.x,y:prey.y-40,life:0.35});
+      d.fullness=clamp(d.fullness-0.35,0,100);
+    }
+  }else{tx=P.x-P.face*98;ty=P.y+36;speed=dist(DR,{x:tx,y:ty})>340?430:262;}
+  const dx=tx-DR.x,dy=ty-DR.y,dd=Math.hypot(dx,dy);
+  if(dd>10){
+    const step=Math.min(dd,speed*dt);
+    let nx=DR.x+dx/dd*step,ny=DR.y+dy/dd*step;
+    if(zone==='dungeon'&&inWall(nx,ny,22)){nx=DR.x;ny=DR.y;}
+    DR.x=nx;DR.y=ny;
+    if(Math.abs(dx)>8)DR.face=dx<0?-1:1;
+  }
+}
+function updateLocalMobs(dt){
+  mobs.forEach(m=>{
+    const st=MOBS[m.type],d=dist(P,m);
+    if(m.state==='windup'){
+      if(now()>=m.windupUntil){
+        m.state='chase';m.biteAt=now()+1.7;
+        if(d<102)applyBite(m.type,st.dmg);
+      }
+      return;
+    }
+    let tx,ty,speed;
+    if(d<270||m.target){
+      m.state='chase';tx=P.x;ty=P.y;speed=118;
+      if(d<66&&now()>=m.biteAt){m.state='windup';m.windupUntil=now()+0.45;m.face=P.x<m.x?-1:1;return;}
+      if(d<44)speed=0;
+      if(d>560)m.target=false;
+    }else{
+      m.state='wander';speed=42;m.change-=dt;
+      if(m.change<=0||Math.hypot(m.tx-m.x,m.ty-m.y)<14){
+        const p=freePoint(zone,null,0);m.tx=p.x;m.ty=p.y;m.change=rnd(5,12);
+        if(Math.random()<0.25){m.tx=m.x;m.ty=m.y;m.change=2.2;}
+      }
+      tx=m.tx;ty=m.ty;
+    }
+    const dx=tx-m.x,dy=ty-m.y,dd=Math.hypot(dx,dy);
+    if(dd>4&&speed>0){
+      const step=Math.min(dd,speed*dt);
+      const nx=m.x+dx/dd*step,ny=m.y+dy/dd*step;
+      if(!(zone==='dungeon'&&inWall(nx,ny,26))){m.x=nx;m.y=ny;}
+      else if(m.state==='wander')m.change=0;
+      if(Math.abs(dx)>6)m.face=dx<0?-1:1;
+    }
+  });
+}
+function updateChickens(dt){
+  chickens.forEach(c=>{
+    c.change-=dt;
+    if(c.change<=0){c.tx=rnd(320,1650);c.ty=rnd(480,1080);c.change=rnd(2.5,6);}
+    const dx=c.tx-c.x,dy=c.ty-c.y,d=Math.hypot(dx,dy);
+    if(d>8){c.x+=dx/d*46*dt;c.y+=dy/d*46*dt;if(Math.abs(dx)>4)c.face=dx<0?-1:1;c.phase+=dt*10;}
+  });
+}
+
+/* ================= rendering ================= */
+function drawSprite(img,x,y,h,flip,alpha){
+  if(!img||!(img.naturalWidth||img.width))return;
+  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;
+  const w=h*iw/ih;
+  ctx.save();
+  if(alpha!=null)ctx.globalAlpha=alpha;
+  ctx.translate(x,y);
+  if(flip)ctx.scale(-1,1);
+  ctx.drawImage(img,-w/2,-h,w,h);
+  ctx.restore();
+}
+function shadow(x,y,w){
+  ctx.save();ctx.fillStyle='rgba(50,35,70,.28)';
+  ctx.beginPath();ctx.ellipse(x,y,w,w*0.3,0,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function nameTag(x,y,text,color){
+  ctx.save();ctx.font='700 14px "Segoe UI",system-ui,sans-serif';
+  ctx.textAlign='center';
+  const w=ctx.measureText(text).width+14;
+  ctx.fillStyle='rgba(255,250,243,.82)';
+  ctx.beginPath();ctx.roundRect(x-w/2,y-13,w,20,9);ctx.fill();
+  ctx.fillStyle=color||'#463653';ctx.fillText(text,x,y+2);
+  ctx.restore();
+}
+function hpBar(x,y,w,frac,color){
+  ctx.save();
+  ctx.fillStyle='rgba(44,35,64,.55)';
+  ctx.beginPath();ctx.roundRect(x-w/2,y,w,7,3.5);ctx.fill();
+  ctx.fillStyle=color;
+  if(frac>0){ctx.beginPath();ctx.roundRect(x-w/2,y,Math.max(7,w*clamp(frac,0,1)),7,3.5);ctx.fill();}
+  ctx.restore();
+}
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#2c2340';ctx.fillRect(0,0,W,H);
+  if(!started)return;
+  const Z=ZONES[zone];
+  const shx=cam.shake?rnd(-cam.shake,cam.shake):0,shy=cam.shake?rnd(-cam.shake,cam.shake):0;
+  ctx.save();
+  ctx.translate(-cam.x+shx,-cam.y+shy);
+  /* ground: a painted picture for the whole zone */
+  const bg=loadImg(Z.bg);
+  ctx.save();
+  if(Z.filter)ctx.filter=Z.filter;
+  if(bg.complete&&bg.naturalWidth)ctx.drawImage(bg,0,0,Z.w,Z.h);
+  else{ctx.fillStyle='#b7d9a8';ctx.fillRect(0,0,Z.w,Z.h);}
+  ctx.restore();
+  /* soft light so sprites sit in the painting */
+  const grad=ctx.createRadialGradient(P.x,P.y,120,P.x,P.y,900);
+  grad.addColorStop(0,'rgba(255,244,214,.10)');grad.addColorStop(1,'rgba(60,40,90,.14)');
+  ctx.fillStyle=grad;ctx.fillRect(cam.x-40,cam.y-40,W+80,H+80);
+  /* dungeon walls: stone blocks cut from the cave picture */
+  if(zone==='dungeon'){
+    const cave=loadImg('map-cave');
+    let pattern=null;
+    if(cave.complete&&cave.naturalWidth){
+      pattern=ctx.createPattern(cave,'repeat');
+      if(pattern&&pattern.setTransform)pattern.setTransform(new DOMMatrix().scale(0.42));
+    }
+    DUNGEON_WALLS.forEach(w=>{
+      ctx.save();
+      ctx.shadowColor='rgba(20,12,40,.65)';ctx.shadowBlur=16;ctx.shadowOffsetY=7;
+      ctx.fillStyle=pattern||'#5b5470';
+      ctx.fillRect(w[0],w[1],w[2],w[3]);
+      ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      ctx.fillStyle='rgba(38,30,66,.42)';           // stone in gloom
+      ctx.fillRect(w[0],w[1],w[2],w[3]);
+      ctx.fillStyle='rgba(216,198,245,.30)';        // lit top edge
+      ctx.fillRect(w[0],w[1],w[2],5);
+      ctx.strokeStyle='rgba(190,170,230,.55)';ctx.lineWidth=2;
+      ctx.strokeRect(w[0]+1,w[1]+1,w[2]-2,w[3]-2);
+      ctx.restore();
+    });
+  }
+  /* exit portals: glowing ring + signpost + label */
+  (EXITS[zone]||[]).forEach(e=>{
+    const pulse=1+Math.sin(now()*3+e.x)*0.07;
+    ctx.save();
+    ctx.strokeStyle='rgba(255,233,168,.95)';ctx.lineWidth=4;
+    ctx.shadowColor='#ffd76b';ctx.shadowBlur=18;
+    ctx.beginPath();ctx.ellipse(e.x,e.y,58*pulse,24*pulse,0,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='rgba(183,136,232,.8)';
+    ctx.beginPath();ctx.ellipse(e.x,e.y,42*pulse,17*pulse,0,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  });
+  /* spawn warnings */
+  warnings.forEach(w=>{
+    ctx.save();ctx.strokeStyle='rgba(255,120,120,.9)';ctx.lineWidth=3;
+    ctx.setLineDash([8,7]);
+    ctx.beginPath();ctx.ellipse(w.x,w.y,46,20,0,0,Math.PI*2);ctx.stroke();
+    ctx.setLineDash([]);ctx.font='800 26px sans-serif';ctx.textAlign='center';
+    ctx.fillStyle='#ff6b81';ctx.fillText('!',w.x,w.y-34);
+    ctx.restore();
+  });
+  /* resources (click to gather) */
+  resources.forEach(r=>{
+    const bob=Math.sin(now()*2.4+r.x)*3;
+    shadow(r.x,r.y+4,26);
+    if(r.rare){ctx.save();ctx.shadowColor='#ffe9a8';ctx.shadowBlur=22;
+      drawSprite(loadImg(STACK_ITEMS[r.type].img),r.x,r.y+bob,72);ctx.restore();}
+    else drawSprite(loadImg(STACK_ITEMS[r.type].img),r.x,r.y+bob,68);
+    if(gathering&&gathering.res.id===r.id){
+      const frac=1-(gathering.until-now())/gathering.total;
+      ctx.save();ctx.strokeStyle='#7d52bd';ctx.lineWidth=6;ctx.lineCap='round';
+      ctx.beginPath();ctx.arc(r.x,r.y-34,20,-Math.PI/2,-Math.PI/2+frac*Math.PI*2);ctx.stroke();
+      ctx.restore();
+    }
+  });
+  /* y-sorted world: objects, creatures, riders, dragon */
+  const drawList=[];
+  objects.forEach(o=>{if(o.img||o.kind==='exit')drawList.push({y:o.y,fn:()=>{
+    shadow(o.x,o.y+4,Math.min(90,(o.h||60)*0.42));
+    const glow=o.kind==='ball'&&(S.questState==='ready'||S.questState==='none');
+    if(glow){ctx.save();ctx.shadowColor='#c3a6e8';ctx.shadowBlur=26+Math.sin(now()*4)*8;}
+    drawSprite(loadImg(o.img),o.x,o.y,o.h||80);
+    if(glow)ctx.restore();
+    if(o.kind==='npc'||o.kind==='ball'||o.kind==='coop')
+      nameTag(o.x,o.y-(o.h||80)-12,nm(o.label)+(o.kind==='ball'&&S.questState==='ready'?' 🔮✨':''),'#5b4373');
+    if(o.kind==='exit')nameTag(o.x,o.y-(o.img?150:44),nm(o.label),'#7a5a12');
+  }});});
+  chests.forEach(c=>drawList.push({y:c.y,fn:()=>{
+    shadow(c.x,c.y+4,52);
+    if(!c.opened){ctx.save();ctx.shadowColor='#ffd76b';ctx.shadowBlur=20;}
+    drawSprite(loadImg(c.opened?'chest-open':'chest-closed'),c.x,c.y,112);
+    if(!c.opened)ctx.restore();
+  }}));
+  chickens.forEach(c=>drawList.push({y:c.y,fn:()=>{
+    shadow(c.x,c.y+3,26);
+    drawSprite(loadImg(c.img),c.x,c.y+Math.abs(Math.sin(c.phase))*3,78,c.face<0);
+  }}));
+  mobs.forEach(m=>drawList.push({y:m.y,fn:()=>{
+    const st=MOBS[m.type];
+    shadow(m.x,m.y+4,st.h*0.34);
+    const windup=m.state==='windup';
+    if(windup||dist(P,m)<270){
+      ctx.save();ctx.strokeStyle=windup?'rgba(255,60,80,.95)':'rgba(255,110,110,.4)';
+      ctx.lineWidth=windup?4:2.5;
+      ctx.beginPath();ctx.ellipse(m.x,m.y,windup?66:56,windup?27:23,0,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    }
+    drawSprite(loadImg('mob-'+m.type),m.x,m.y,st.h,m.face<0);
+    if(m.hp<m.max)hpBar(m.x,m.y-st.h-16,62,m.hp/m.max,'#e5537d');
+    if(windup){
+      /* the "!" flashes fast right before the bite — dodge now */
+      const flash=Math.sin(now()*26)>-0.25;
+      if(flash){ctx.save();ctx.font='900 44px sans-serif';ctx.textAlign='center';
+        ctx.shadowColor='#ff3b57';ctx.shadowBlur=16;ctx.fillStyle='#ff3b57';
+        ctx.fillText('!',m.x,m.y-st.h-30);ctx.restore();}
+    }
+  }}));
+  others.forEach(o=>drawList.push({y:o.y,fn:()=>{
+    if(o.accompany){shadow(o.x-94,o.y+34,52);
+      drawSprite(loadImg('dragon-'+o.dragon),o.x-94,o.y+34,130,o.face>0);}
+    shadow(o.x,o.y+4,30);
+    drawSprite(riderSprite(o.app),o.x,o.y,164,o.face<0);
+    nameTag(o.x,o.y-180,o.nick+' · '+o.level,'#37506e');
+  }}));
+  const dragonVisible=S.dragon.accompany||zone==='home';
+  if(dragonVisible)drawList.push({y:DR.y+2,fn:()=>{
+    const sleeping=!S.dragon.accompany;
+    shadow(DR.x,DR.y+4,46);
+    const bob=sleeping?Math.sin(now()*1.6)*2.5:Math.abs(Math.sin(now()*7))*4;
+    const lunge=DR.act>0?DR.face*14:0;
+    drawSprite(loadImg('dragon-'+S.dragon.color),DR.x+lunge,DR.y-bob,144,DR.face>0);
+    if(sleeping){
+      ctx.save();ctx.font='700 24px sans-serif';ctx.fillStyle='#7a6390';
+      const zz=Math.sin(now()*2)*4;
+      ctx.fillText('z',DR.x+56,DR.y-118+zz);
+      ctx.font='700 32px sans-serif';ctx.fillText('Z',DR.x+76,DR.y-142-zz);
+      ctx.restore();
+    }
+    if(DR.fire>0){
+      ctx.save();ctx.globalAlpha=DR.fire*1.8;ctx.shadowColor='#ffb35c';ctx.shadowBlur=26;
+      ctx.fillStyle='#ffb35c';
+      ctx.beginPath();ctx.ellipse(DR.x+DR.face*92,DR.y-72,38,19,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    }
+    nameTag(DR.x,DR.y-160,nm(dragonById(S.dragon.color).name)+' · '+S.dragon.level,'#7d52bd');
+  }});
+  drawList.push({y:P.y+4,fn:()=>{
+    shadow(P.x,P.y+4,30);
+    const bob=P.moving?Math.abs(Math.sin(P.walkPhase))*5:Math.sin(now()*2)*1.6;
+    if(P.hurt>0){ctx.save();ctx.shadowColor='#ff6b81';ctx.shadowBlur=24;}
+    drawSprite(riderSprite(S.app),P.x,P.y-bob,170,P.face<0,P.dead?0.45:1);
+    if(P.hurt>0)ctx.restore();
+    if(S.swordEquipped&&(P.slash>0||true)){
+      /* sword in hand; slash arc while striking */
+      const sw=loadImg('item-sword');
+      ctx.save();ctx.translate(P.x+P.face*42,P.y-82-bob);
+      ctx.rotate(P.face*(P.slash>0?-1.5+P.slash*7:0.65));
+      if(sw.complete&&sw.naturalWidth)ctx.drawImage(sw,-10,-88,56,96);
+      ctx.restore();
+      if(P.slash>0){
+        ctx.save();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=7;ctx.lineCap='round';
+        ctx.shadowColor='#cfe8ff';ctx.shadowBlur=14;
+        ctx.beginPath();ctx.arc(P.x,P.y-80,118,
+          P.face>0?-1.15:Math.PI-0.55,P.face>0?0.55:Math.PI+1.15,P.face<0);ctx.stroke();
+        ctx.restore();
+      }
+    }else if(P.slash>0){
+      ctx.save();ctx.strokeStyle='rgba(255,233,200,.9)';ctx.lineWidth=6;ctx.lineCap='round';
+      ctx.beginPath();ctx.arc(P.x,P.y-80,80,
+        P.face>0?-0.9:Math.PI-0.4,P.face>0?0.4:Math.PI+0.9,P.face<0);ctx.stroke();
+      ctx.restore();
+    }
+    if(P.atkCd>0)hpBar(P.x,P.y-198,52,1-P.atkCd/(S.swordEquipped?0.55:0.85),'#a8d8f0');
+    nameTag(P.x,P.y-186,S.nick+' · '+S.level);
+  }});
+  drawList.sort((a,b)=>a.y-b.y).forEach(d=>d.fn());
+  /* effects & floaters */
+  effects=effects.filter(e=>{e.life-=1/60;return e.life>0;});
+  effects.forEach(e=>{
+    ctx.save();ctx.globalAlpha=clamp(e.life*2.4,0,1);
+    if(e.kind==='hit'){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.lineCap='round';
+      for(let i=0;i<5;i++){const a=i/5*Math.PI*2+now()*3;
+        ctx.beginPath();ctx.moveTo(e.x+Math.cos(a)*10,e.y+Math.sin(a)*10);
+        ctx.lineTo(e.x+Math.cos(a)*30,e.y+Math.sin(a)*30);ctx.stroke();}}
+    else if(e.kind==='hearts'){ctx.font='24px sans-serif';ctx.textAlign='center';
+      ctx.fillText('💗',e.x-24,e.y-(1.1-e.life)*36);
+      ctx.fillText('💗',e.x+22,e.y-14-(1.1-e.life)*30);}
+    else if(e.kind==='fire'){ctx.fillStyle='#ffb35c';ctx.shadowColor='#ffb35c';ctx.shadowBlur=24;
+      ctx.beginPath();ctx.ellipse(e.x,e.y,26,14,0,0,Math.PI*2);ctx.fill();}
+    ctx.restore();
+  });
+  floaters=floaters.filter(f=>{f.life-=1/60;f.y-=0.75;return f.life>0;});
+  floaters.forEach(f=>{
+    ctx.save();ctx.globalAlpha=clamp(f.life,0,1);
+    ctx.font='800 17px "Segoe UI",system-ui,sans-serif';ctx.textAlign='center';
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(44,35,64,.75)';
+    ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);
+    ctx.restore();
+  });
+  ctx.restore();
+  if(Z.dark){ /* dungeon gloom with a pool of light around the rider */
+    const g=ctx.createRadialGradient(P.x-cam.x,P.y-cam.y,140,P.x-cam.x,P.y-cam.y,620);
+    g.addColorStop(0,'rgba(24,16,48,0)');g.addColorStop(1,'rgba(24,16,48,.52)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  }
+  drawMinimap();
+}
+function drawMinimap(){
+  const mm=$('minimap');if(mm.style.display==='none')return;
+  const x=mm.getContext('2d'),Z=ZONES[zone];
+  x.clearRect(0,0,300,192);
+  const bg=loadImg(Z.bg);
+  if(bg.complete&&bg.naturalWidth){x.globalAlpha=0.85;x.drawImage(bg,0,0,300,192);x.globalAlpha=1;}
+  const sx=300/Z.w,sy=192/Z.h;
+  const dot=(px,py,color,r)=>{x.fillStyle=color;x.beginPath();
+    x.arc(px*sx,py*sy,r||4,0,Math.PI*2);x.fill();
+    x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1.4;x.stroke();};
+  (EXITS[zone]||[]).forEach(e=>dot(e.x,e.y,'#ffd76b',5));
+  objects.filter(o=>o.kind==='npc'||o.kind==='ball').forEach(o=>dot(o.x,o.y,'#c3a6e8',4));
+  resources.forEach(r=>dot(r.x,r.y,'#7fc98f',3.4));
+  chests.filter(c=>!c.opened).forEach(c=>dot(c.x,c.y,'#ffb35c',5));
+  mobs.forEach(m=>dot(m.x,m.y,'#ff5c73',4.4));
+  others.forEach(o=>dot(o.x,o.y,'#6ba8e5',5));
+  if(S.dragon.accompany)dot(DR.x,DR.y,'#b388e8',5);
+  dot(P.x,P.y,'#ffffff',6);
+}
+let lastFrame=performance.now();
+function frame(ts){
+  const dt=Math.min(0.05,(ts-lastFrame)/1000);lastFrame=ts;
+  update(dt);render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= editor & start ================= */
+const edApp={gender:'girl',hair:0,color:0};
+function renderEditor(){
+  document.title=t('title');document.documentElement.lang=LANG;
+  $('edTitle').textContent=t('edTitle');
+  $('edSub').textContent=t('edSub');
+  $('edNickLabel').textContent=t('nick');
+  $('edNick').placeholder=t('nickPh');
+  $('edGenderLabel').textContent=t('gender');
+  $('edHairLabel').textContent=t('hair');
+  $('edColorLabel').textContent=t('hairColor');
+  $('edStart').textContent=t('start');
+  $('edSaveNote').textContent=t('saveNote');
+  $('edPreviewNote').textContent=t('previewNote');
+  $('btnLang').textContent=LANG==='en'?'🌐 RU':'🌐 EN';
+  const g=$('edGender');g.innerHTML='';
+  [['girl',t('girl')],['boy',t('boy')]].forEach(([v,label])=>{
+    const b=document.createElement('button');b.textContent=label;
+    if(edApp.gender===v)b.className='sel';
+    b.onclick=()=>{edApp.gender=v;renderEditor();};
+    g.appendChild(b);
+  });
+  const h=$('edHair');h.innerHTML='';
+  for(let i=0;i<4;i++){
+    const b=document.createElement('button');b.className='hairOpt'+(edApp.hair===i?' sel':'');
+    b.innerHTML='<img src="assets/rider-'+edApp.gender+'-'+i+'.webp" alt="">';
+    b.onclick=()=>{edApp.hair=i;renderEditor();};
+    h.appendChild(b);
+  }
+  const c=$('edColors');c.innerHTML='';
+  HAIR_COLORS.forEach((hex,i)=>{
+    const b=document.createElement('button');
+    b.className='swatch'+(edApp.color===i?' sel':'');
+    b.style.background=hex;b.title=t('hairColor');
+    b.onclick=()=>{edApp.color=i;renderEditor();};
+    c.appendChild(b);
+  });
+  const pc=$('previewCanvas'),px=pc.getContext('2d');
+  const draw=()=>{
+    px.clearRect(0,0,pc.width,pc.height);
+    const spr=riderSprite(edApp);
+    if(spr&&(spr.naturalWidth||spr.width)){
+      const iw=spr.naturalWidth||spr.width,ih=spr.naturalHeight||spr.height;
+      const hh=440,ww=hh*iw/ih;
+      px.drawImage(spr,(pc.width-ww)/2,pc.height-hh-6,ww,hh);
+    }else setTimeout(draw,160);
+  };
+  draw();
+}
+function startGame(isNew){
+  started=true;
+  $('editorOverlay').classList.remove('open');
+  ['hud','topBtns','zoneLabel','chatBox','minimap'].forEach(id=>$(id).style.display='');
+  $('chatInput').placeholder=t('chatPh');
+  $('btnLang').textContent=LANG==='en'?'🌐 RU':'🌐 EN';
+  ensureYard();
+  (S.chatLog||[]).slice(-40).forEach(l=>chatLine(esc(l.m),l.c));
+  enterZone(S.zone&&ZONES[S.zone]?S.zone:'home',S.x||800,S.y||640);
+  connect();refreshHud();
+  if(isNew){
+    const dr=dragonById(S.dragon.color);
+    setTimeout(()=>dialog(t('honor'),t('honorText'),[{label:'✨',primary:true,fn:()=>{
+      setTimeout(()=>dialog(t('dragonChose'),
+        (LANG==='en'?'A '+nm(dr.name)+' dragon from '+nm(dr.island)+' has chosen you. ':'Тебя выбрал '+nm(dr.name)+' дракон с '+nm(dr.island)+'. ')+
+        nm(dr.story)+'\n\n'+t('dragonChose2'),
+        [{label:'🐉',primary:true}],'dragon-'+S.dragon.color),60);
+    }}],'mage'),350);
+  }else{
+    sysChat('✨ '+t('welcomeBack'),'good');
+  }
+}
+$('edStart').onclick=()=>{
+  const nick=$('edNick').value.trim().slice(0,24)||(LANG==='en'?'Rider':'Всадник');
+  S=newState(nick,{gender:edApp.gender,hair:edApp.hair,color:edApp.color});
+  save();startGame(true);
+};
+(function init(){
+  document.title=t('title');document.documentElement.lang=LANG;
+  $('btnLang').textContent=LANG==='en'?'🌐 RU':'🌐 EN';
+  const saved=loadSave();
+  if(saved){S=saved;startGame(false);}
+  else{renderEditor();openOverlay('editorOverlay');}
+})();
+</script>
+</body>
+</html>
