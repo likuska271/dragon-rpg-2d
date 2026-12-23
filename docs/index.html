@@ -109,7 +109,6 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script>
 // GitHub Pages: сначала service worker (распаковка .gz), потом движок.
 window.__swReloading=false;
 if('serviceWorker' in navigator && !navigator.serviceWorker.controller){
@@ -119,7 +118,7 @@ if('serviceWorker' in navigator && !navigator.serviceWorker.controller){
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":20758656,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":21151104,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -205,8 +204,6 @@ const engine = new Engine(GODOT_CONFIG);
 			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
-	} else if (window.__swReloading) {
-		setStatusMode('progress');
 	} else {
 		setStatusMode('progress');
 		engine.startGame({
