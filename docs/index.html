@@ -109,11 +109,12 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
+<script>
 // GitHub Pages: сначала service worker (распаковка .gz), потом движок.
 window.__swReloading=false;
 if('serviceWorker' in navigator && !navigator.serviceWorker.controller){
   window.__swReloading=true;
-  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>location.reload()).catch(()=>{window.__swReloading=false;});
+  navigator.serviceWorker.register('sw.js?v=38').then(()=>navigator.serviceWorker.ready).then(()=>location.reload()).catch(()=>{window.__swReloading=false;});
 }
 </script>
 <script src="index.js"></script>
@@ -206,7 +207,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		if(window.__swReloading){}else engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
