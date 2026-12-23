@@ -111,15 +111,26 @@ body {
 
 <script>
 // GitHub Pages: сначала service worker (распаковка .gz), потом движок.
+// Версия в URL обязательна: иначе старый SW/кэш отдаёт .gz прошлой версии
+// в пару к новому index.html, и движок падает memory access out of bounds.
 window.__swReloading=false;
-if('serviceWorker' in navigator && !navigator.serviceWorker.controller){
-  window.__swReloading=true;
-  navigator.serviceWorker.register('sw.js?v=39').then(()=>navigator.serviceWorker.ready).then(()=>location.reload()).catch(()=>{window.__swReloading=false;});
+if('serviceWorker' in navigator){
+  var __want='v=41';
+  var __ctrl=navigator.serviceWorker.controller;
+  if(!__ctrl || __ctrl.scriptURL.indexOf(__want)===-1){
+    if(sessionStorage.getItem('sw41')==='1'){
+      // уже перезагружались, не зацикливаемся
+    }else{
+      window.__swReloading=true;
+      sessionStorage.setItem('sw41','1');
+      navigator.serviceWorker.register('sw.js?'+__want).then(()=>navigator.serviceWorker.ready).then(()=>location.reload()).catch(()=>{window.__swReloading=false;});
+    }
+  }
 }
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":21619904,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":21603088,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
