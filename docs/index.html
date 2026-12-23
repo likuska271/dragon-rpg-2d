@@ -115,7 +115,7 @@ body {
 // в пару к новому index.html, и движок падает memory access out of bounds.
 window.__swReloading=false;
 if('serviceWorker' in navigator){
-  var __want='v=41';
+  var __want='v=42';
   var __ctrl=navigator.serviceWorker.controller;
   if(!__ctrl || __ctrl.scriptURL.indexOf(__want)===-1){
     if(sessionStorage.getItem('sw41')==='1'){
