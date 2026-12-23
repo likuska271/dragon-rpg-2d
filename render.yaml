@@ -1,7 +1,9 @@
 services:
   - type: web
     name: dragon-rpg-2d
-    env: node
+    runtime: node
     plan: free
+    region: frankfurt
     buildCommand: npm install
-    startCommand: npm start
+    startCommand: node server.js
+    healthCheckPath: /health
